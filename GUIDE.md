@@ -1,0 +1,83 @@
+# CalcForge Pro User Guide
+
+CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
+
+## Getting started
+Tap numbers and operators. The live preview under the display shows the
+result as you type. Tap = to finish; the calculation is saved to History.
+Tap the copy button to copy the result. Backspace deletes the last number,
+operator or function name. C clears everything.
+
+## Menu
+The hamburger menu (top left) opens History, Themes, Settings and this guide.
+Swipe from the left edge to open it. Escape or tapping outside closes panels.
+
+## Themes and transparency
+Ten themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
+Royal Gold, Midnight Blue, Emerald Arena, Sunset Drive, Arctic Glass,
+Candy Pop and Mono Carbon. Panels use real transparency with a blurred,
+animated aurora background and floating glass orbs. In Settings you can
+adjust display transparency and turn animations off. The app also respects
+the system reduced-motion setting.
+
+## History
+The last 200 calculations are kept on this device only. Tap an entry to
+reuse its result. Clear history from the History panel. Nothing is uploaded:
+the app has no network permission and works fully offline.
+
+## Scientific mode (Pro)
+- DEG/RAD switches angle units for sin, cos and tan.
+- Functions: sin, cos, tan, ln, log (base 10), sqrt, abs; constants pi and e.
+- Powers with x^y and x-squared, factorial n!, reciprocal 1/x, parentheses.
+- Memory: MC clears, MR recalls, M+ and M- add or subtract the current value.
+- Percent: `50%` means 0.5, so `200+10%` is 200.1; use `200*1.1` to add
+  ten percent. Between two numbers `%` is modulo: `10%3` is 1.
+- A hardware keyboard works too: digits, operators and function names
+  such as `sin(90)` can be typed directly.
+
+## Unit converter (Pro)
+Length, mass, volume, time, data, speed, area and temperature.
+Type a value, choose units, and tap swap to reverse the direction.
+Conversion factors use exact definitions where they exist
+(for example 1 inch = 25.4 mm and 1 pound = 0.45359237 kg).
+
+## Programmer mode (Pro)
+Enter a whole number in decimal, hexadecimal, octal or binary and see all
+four bases at once. Negative values are accepted in every base, for
+example `-FF` in hexadecimal. Invalid digits are rejected.
+
+## Graph (Pro)
+Type a function of x such as `sin(x)`, `2x + 1`, `x^2 - 3` or
+`sqrt(abs(x))`, choose the x range, and tap Draw. Gaps where the function
+is undefined are left blank, and an expression that cannot be plotted is
+reported under the graph instead of drawing an empty curve.
+
+## Numbers and language
+The interface and numerals are always English, even on devices set to other
+locales. Persian and Arabic digits typed on a hardware keyboard are
+converted to English digits automatically.
+
+## Data safety
+History, theme and settings live only in private on-device storage.
+There are no accounts, no tracking, no advertisements and no network access.
+Uninstalling the app deletes its data.
+
+## Troubleshooting
+- "Cannot divide by zero": check the divisor in the expression.
+- "Missing closing parenthesis": every ( needs a matching ).
+- "Result is too large": the value exceeds what a calculator display can hold.
+- If the display looks crowded, rotate the phone or reduce system font size;
+  keys keep a minimum touch target and text never overflows its frame.
+
+## Platform notes
+Android only, signed with the A.R.J Android release key. No Web or PWA release.
+
+## Support and Pro
+CalcForge Pro is part of the FORGE family by A.R.J. A paid Pro path and sponsor
+options are planned through the official repository; the free calculator
+remains fully useful and no feature here is locked behind a fake checkout.
+
+## Contributor credit
+A verified bug reporter may opt in to be credited by chosen display name and
+GitHub profile as a development contributor. A.R.J remains the owner.
+No credit is added without verification and explicit consent.

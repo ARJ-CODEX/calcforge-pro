@@ -1,0 +1,446 @@
+"use strict";
+/* CalcForge app shell by A.R.J. */
+(function () {
+  const CFG = window.APP_CONFIG || { pro: false, name: "CalcForge Lite", storage: "calcforge-lite.v1" };
+  const C = window.CalcCore;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let state = { theme: "forge", glass: 100, anim: true, angle: "deg", history: [], memory: 0 };
+  try {
+    const raw = localStorage.getItem(CFG.storage);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === "object") {
+        if (C.THEMES.some(t => t.id === p.theme)) state.theme = p.theme;
+        if (Number.isFinite(p.glass)) state.glass = Math.min(100, Math.max(55, p.glass));
+        if (typeof p.anim === "boolean") state.anim = p.anim;
+        if (p.angle === "rad" || p.angle === "deg") state.angle = p.angle;
+        if (Number.isFinite(p.memory)) state.memory = p.memory;
+        if (Array.isArray(p.history)) state.history = p.history
+          .filter(h => h && typeof h.e === "string" && typeof h.r === "string" &&
+            h.e.length <= C.MAX_EXPR && h.r.length <= 64 &&
+            (h.v === undefined || (typeof h.v === "string" && h.v.length <= 64)))
+          .slice(0, 200);
+      }
+    }
+  } catch (e) { /* corrupted storage: start clean */ }
+  function save() {
+    try { localStorage.setItem(CFG.storage, JSON.stringify(state)); }
+    catch (e) {
+      state.history = state.history.slice(0, 40);
+      try { localStorage.setItem(CFG.storage, JSON.stringify(state)); } catch (e2) {}
+    }
+  }
+
+  let expr = "", justEval = false, mode = CFG.pro ? "sci" : "basic";
+  const exprEl = $("#expr"), resultEl = $("#result"), previewEl = $("#preview");
+
+  function applyTheme() {
+    const t = C.THEMES.find(x => x.id === state.theme) || C.THEMES[0];
+    const r = document.documentElement.style;
+    r.setProperty("--bg", t.bg); r.setProperty("--panel", t.panel);
+    r.setProperty("--key", t.key); r.setProperty("--text", t.text);
+    r.setProperty("--accent", t.accent); r.setProperty("--accent2", t.accent2);
+    r.setProperty("--glow", t.glow);
+    r.setProperty("--glass", String(state.glass / 100));
+    document.body.classList.toggle("noanim", !state.anim);
+    document.querySelectorAll(".themecard").forEach(el => {
+      el.classList.toggle("active", el.dataset.theme === state.theme);
+      el.setAttribute("aria-pressed", String(el.dataset.theme === state.theme));
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", t.bg);
+  }
+
+  function render(pop) {
+    exprEl.textContent = expr ? expr.replace(/\*/g, "×").replace(/\//g, "÷") : " ";
+    let preview = "";
+    if (expr && !justEval) {
+      try { preview = "= " + C.formatNumber(C.evaluate(expr, { angle: state.angle })); }
+      catch (e) { preview = ""; }
+    }
+    previewEl.textContent = preview;
+    if (!justEval) {
+      resultEl.classList.remove("error");
+      resultEl.textContent = expr ? (preview ? preview.slice(2) : expr.replace(/\*/g, "×").replace(/\//g, "÷")) : "0";
+    }
+    if (pop && state.anim) {
+      resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
+    }
+  }
+
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $("#toast"); el.textContent = msg; el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 1900);
+  }
+
+  function input(token) {
+    buzz();
+    if (justEval && (/^[-0-9.(]/.test(token) || /^[a-z]$/.test(token) ||
+        /^(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau|e)\(?$/.test(token)))
+      expr = "";
+    justEval = false;
+    if (expr.length + token.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
+    expr += token;
+    render(false);
+  }
+  function clearAll() { expr = ""; justEval = false; render(false); }
+  function backspace() {
+    buzz();
+    justEval = false;
+    const m = expr.match(/(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau)\(?$/);
+    expr = m ? expr.slice(0, -m[0].length) : expr.slice(0, -1);
+    render(false);
+  }
+  function equals() {
+    if (!expr) return;
+    buzz(14);
+    try {
+      const value = C.evaluate(expr, { angle: state.angle });
+      const formatted = C.formatNumber(value);
+      state.history.unshift({ e: expr, r: formatted, v: C.plainNumber(value), t: Date.now() });
+      state.history = state.history.slice(0, 200);
+      save();
+      resultEl.classList.remove("error");
+      resultEl.textContent = formatted;
+      exprEl.textContent = expr.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
+      previewEl.textContent = "";
+      expr = C.plainNumber(value);
+      justEval = true;
+      render(true);
+      resultEl.textContent = formatted;
+      exprEl.textContent = state.history[0].e.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
+    } catch (e) {
+      resultEl.classList.add("error");
+      resultEl.textContent = e.message || "Error";
+      previewEl.textContent = "";
+      buzz(40);
+    }
+  }
+  function copyResult() {
+    if (resultEl.classList.contains("error")) { toast("Nothing to copy yet"); return; }
+    const text = resultEl.textContent.replace(/,/g, "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast("Result copied"), () => toast("Copy failed"));
+    } else toast("Copy is not available here");
+  }
+
+  const BASIC = [
+    ["C", "fn", clearAll], ["⌫", "fn", backspace], ["%", "fn", () => input("%")], ["÷", "op", () => input("/")],
+    ["7", "", () => input("7")], ["8", "", () => input("8")], ["9", "", () => input("9")], ["×", "op", () => input("*")],
+    ["4", "", () => input("4")], ["5", "", () => input("5")], ["6", "", () => input("6")], ["−", "op", () => input("-")],
+    ["1", "", () => input("1")], ["2", "", () => input("2")], ["3", "", () => input("3")], ["+", "op", () => input("+")],
+    ["±", "fn", toggleSign], ["0", "", () => input("0")], [".", "", () => input(".")], ["=", "eq", equals]
+  ];
+  function toggleSign() {
+    buzz(); justEval = false;
+    expr = expr === "-" ? ""
+      : expr.startsWith("-(") && expr.endsWith(")") ? expr.slice(2, -1)
+      : expr ? "-(" + expr + ")" : "-";
+    render(false);
+  }
+  const SCI = [
+    ["DEG", "fn", toggleAngle], ["sin", "fn", () => input("sin(")], ["cos", "fn", () => input("cos(")], ["tan", "fn", () => input("tan(")], ["π", "fn", () => input("pi")],
+    ["ln", "fn", () => input("ln(")], ["log", "fn", () => input("log(")], ["√", "fn", () => input("sqrt(")], ["x²", "fn", () => input("^2")], ["e", "fn", () => input("e")],
+    ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { expr = expr ? "1/(" + expr + ")" : "1/"; justEval = false; render(false); }],
+    ["MC", "fn", () => { state.memory = 0; save(); toast("Memory cleared"); }],
+    ["MR", "fn", () => input(C.plainNumber(state.memory))],
+    ["M+", "fn", () => memAdd(1)], ["M−", "fn", () => memAdd(-1)],
+    ["|x|", "fn", () => input("abs(")]
+  ];
+  function memAdd(sign) {
+    try {
+      const v = expr ? C.evaluate(expr, { angle: state.angle }) : 0;
+      state.memory += sign * v; save(); toast("Memory: " + C.formatNumber(state.memory));
+    } catch (e) { toast(e.message); }
+  }
+  function toggleAngle() {
+    state.angle = state.angle === "deg" ? "rad" : "deg"; save();
+    buildPad(); render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
+  }
+
+  function buildPad() {
+    const pad = $("#pad");
+    pad.innerHTML = "";
+    pad.className = "pad " + (mode === "sci" ? "sci" : "basic");
+    pad.style.display = (mode === "basic" || mode === "sci") ? "grid" : "none";
+    const byLabel = {};
+    BASIC.forEach(k => { byLabel[k[0]] = k; });
+    const sciBasic = ["C","⌫","%","÷","×","7","8","9","−","+","4","5","6","±",".","1","2","3","0","="]
+      .map(l => byLabel[l]).filter(Boolean);
+    const keys = mode === "sci" ? SCI.concat(sciBasic) : BASIC;
+    // In scientific mode the basic grid flows in 5 columns; keep order readable.
+    const KEY_LABELS = { "C": "Clear", "⌫": "Backspace", "%": "Percent or modulo",
+      "÷": "Divide", "×": "Multiply", "−": "Minus", "+": "Plus", "=": "Equals",
+      "±": "Toggle sign", "π": "Pi", "√": "Square root", "x²": "Square",
+      "xʸ": "Power", "n!": "Factorial", "1/x": "Reciprocal", "|x|": "Absolute value",
+      "MC": "Memory clear", "MR": "Memory recall", "M+": "Memory add", "M−": "Memory subtract" };
+    for (const [label, cls, fn] of keys) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "key " + cls;
+      b.textContent = label === "DEG" ? state.angle.toUpperCase() : label;
+      b.setAttribute("aria-label", label === "DEG"
+        ? "Angle unit, currently " + (state.angle === "deg" ? "degrees" : "radians")
+        : KEY_LABELS[label] || label);
+      b.addEventListener("click", e => {
+        fn();
+        // Pointer taps must not leave focus on the key: a later hardware
+        // Enter would re-press it instead of acting as equals. Keyboard
+        // activation (detail 0) keeps focus for accessibility.
+        if (e.detail > 0) b.blur();
+      });
+      pad.appendChild(b);
+    }
+    document.querySelectorAll(".modebtn").forEach(el => {
+      el.classList.toggle("active", el.dataset.mode === mode);
+      el.setAttribute("aria-pressed", String(el.dataset.mode === mode));
+    });
+    ["convert", "programmer", "graph"].forEach(m => {
+      const el = $("#panel-" + m);
+      if (el) el.style.display = mode === m ? "block" : "none";
+    });
+  }
+
+  /* Sheets and drawer: timers own their element (ChatForge lesson). */
+  let sheetTimer = null;
+  let lastFocus = null;
+  function focusFirst(container) {
+    const el = container.querySelector("button, input, select, [tabindex]");
+    if (el) el.focus();
+  }
+  function restoreFocus() {
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+    lastFocus = null;
+  }
+  function openSheet(id) {
+    clearTimeout(sheetTimer);
+    if (!document.querySelector(".sheet.on") && !$("#drawer").classList.contains("on"))
+      lastFocus = document.activeElement;
+    document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("on", s.id === id));
+    $("#scrim").classList.add("on");
+    $("#drawer").classList.remove("on");
+    focusFirst(document.getElementById(id));
+  }
+  function closeSheets() {
+    const wasOpen = !!document.querySelector(".sheet.on");
+    document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on"));
+    $("#scrim").classList.remove("on");
+    if (wasOpen) restoreFocus();
+  }
+  function openDrawer() {
+    if (!$("#drawer").classList.contains("on")) lastFocus = document.activeElement;
+    $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+    focusFirst($("#drawer"));
+  }
+  function closeDrawer() {
+    const wasOpen = $("#drawer").classList.contains("on");
+    $("#drawer").classList.remove("on");
+    if (!document.querySelector(".sheet.on")) $("#scrim").classList.remove("on");
+    if (wasOpen && !document.querySelector(".sheet.on")) restoreFocus();
+  }
+  /* Android shell back button: close an open sheet/drawer before exiting.
+     Called by MainActivity via evaluateJavascript; no JS bridge is exposed. */
+  window.__calcBack = function () {
+    if (document.querySelector(".sheet.on")) { closeSheets(); return true; }
+    if ($("#drawer").classList.contains("on")) { closeDrawer(); return true; }
+    return false;
+  };
+
+  function buildThemes() {
+    const grid = $("#themegrid");
+    grid.innerHTML = "";
+    for (const t of C.THEMES) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "themecard"; b.dataset.theme = t.id;
+      b.setAttribute("aria-pressed", "false");
+      b.style.background = "linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.52))," +
+        "linear-gradient(145deg," + t.bg + "," + t.accent2 + ")";
+      const dots = document.createElement("span"); dots.className = "dots";
+      [t.accent, t.accent2, t.text].forEach(col => {
+        const i = document.createElement("i"); i.style.background = col; dots.appendChild(i);
+      });
+      b.appendChild(dots);
+      b.appendChild(document.createTextNode(t.name));
+      grid.appendChild(b);
+    }
+    grid.querySelectorAll(".themecard").forEach(el => el.addEventListener("click", () => {
+      state.theme = el.dataset.theme; save(); applyTheme(); buzz(12);
+      toast(C.THEMES.find(t => t.id === state.theme).name);
+    }));
+  }
+  function buildHistory() {
+    const list = $("#histlist");
+    if (!state.history.length) {
+      list.innerHTML = '<p class="muted">No calculations yet. Your history stays on this device only.</p>';
+      return;
+    }
+    list.innerHTML = state.history.map((h, i) =>
+      `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(h.e.replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
+    list.querySelectorAll(".histitem").forEach(el => el.addEventListener("click", () => {
+      const h = state.history[Number(el.dataset.i)];
+      expr = String(h.v || h.r.replace(/,/g, "")).slice(0, C.MAX_EXPR); justEval = false;
+      closeSheets(); render(false);
+    }));
+  }
+
+  /* Converter */
+  function buildConverter() {
+    const cat = $("#conv-cat"); if (!cat) return;
+    const cats = Object.keys(C.UNITS).concat(["temperature"]);
+    cat.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c[0].toUpperCase() + c.slice(1))}</option>`).join("");
+    const fillUnits = () => {
+      const units = cat.value === "temperature" ? ["C", "F", "K"] : Object.keys(C.UNITS[cat.value].units);
+      $("#conv-from").innerHTML = units.map(u => `<option>${esc(u)}</option>`).join("");
+      $("#conv-to").innerHTML = units.map(u => `<option>${esc(u)}</option>`).join("");
+      if (units[1]) $("#conv-to").value = units[1];
+      runConvert();
+    };
+    const runConvert = () => {
+      const raw = C.normalizeDigits($("#conv-value").value).trim();
+      const v = raw === "" ? NaN : Number(raw);
+      const out = $("#conv-out");
+      if (!Number.isFinite(v)) { out.textContent = "—"; return; }
+      try {
+        out.textContent = C.formatNumber(C.convert(v, cat.value, $("#conv-from").value, $("#conv-to").value)) + " " + $("#conv-to").value;
+      } catch (e) { out.textContent = e.message; }
+    };
+    cat.addEventListener("change", fillUnits);
+    ["conv-from", "conv-to"].forEach(id => $("#" + id).addEventListener("change", runConvert));
+    $("#conv-value").addEventListener("input", runConvert);
+    $("#conv-swap").addEventListener("click", () => {
+      const a = $("#conv-from").value;
+      $("#conv-from").value = $("#conv-to").value; $("#conv-to").value = a; runConvert();
+    });
+    fillUnits();
+  }
+
+  /* Programmer */
+  function buildProgrammer() {
+    const inputEl = $("#prog-value"); if (!inputEl) return;
+    const run = () => {
+      const base = Number($("#prog-base").value);
+      const out = $("#prog-out");
+      try {
+        const v = C.fromBase(C.normalizeDigits(inputEl.value || "0"), base);
+        out.innerHTML = [10, 16, 8, 2].map(b =>
+          `<div class="row"><strong>${{ 10: "DEC", 16: "HEX", 8: "OCT", 2: "BIN" }[b]}</strong><span class="bigout">${esc(C.toBase(v, b))}</span></div>`).join("");
+      } catch (e) { out.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+    };
+    inputEl.addEventListener("input", run);
+    $("#prog-base").addEventListener("change", run);
+    run();
+  }
+
+  /* Graph */
+  function drawGraph() {
+    const canvas = $("#graph"); if (!canvas) return;
+    const exprText = $("#graph-expr").value.trim() || "sin(x)";
+    const range = Math.max(1, Math.min(100, Number($("#graph-range").value) || 10));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth, h = 300;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const t = C.THEMES.find(x => x.id === state.theme) || C.THEMES[0];
+    ctx.clearRect(0, 0, w, h);
+    const pts = C.graphPoints(exprText, -range, range, 480, { angle: state.angle });
+    let yMax = 1;
+    pts.forEach(p => { if (p.y !== null) yMax = Math.max(yMax, Math.min(Math.abs(p.y), range * 2)); });
+    const X = x => (x + range) / (2 * range) * w;
+    const Y = y => h / 2 - y / yMax * (h / 2 - 14);
+    ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 2.6;
+    ctx.shadowColor = t.glow; ctx.shadowBlur = 12;
+    ctx.beginPath();
+    let pen = false;
+    pts.forEach(p => {
+      if (p.y === null || Math.abs(p.y) > yMax * 1.6) { pen = false; return; }
+      const px = X(p.x), py = Y(Math.max(-yMax, Math.min(yMax, p.y)));
+      if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    const plotted = pts.some(p => p.y !== null);
+    $("#graph-note").textContent = plotted
+      ? "y = " + exprText + "   ·   x from " + (-range) + " to " + range
+      : "Could not plot y = " + exprText + ". Check the expression, for example sin(x) or 2x + 1.";
+    canvas.setAttribute("aria-label", plotted
+      ? "Graph of y equals " + exprText + ", x from " + (-range) + " to " + range
+      : "Graph could not be plotted for y equals " + exprText);
+  }
+
+  function wire() {
+    $("#btn-menu").addEventListener("click", openDrawer);
+    $("#scrim").addEventListener("click", () => { closeSheets(); closeDrawer(); });
+    document.querySelectorAll("[data-open]").forEach(el =>
+      el.addEventListener("click", () => {
+        if (el.dataset.open === "sheet-history") buildHistory();
+        openSheet(el.dataset.open);
+      }));
+    document.querySelectorAll("[data-close]").forEach(el =>
+      el.addEventListener("click", closeSheets));
+    document.querySelectorAll(".modebtn").forEach(el =>
+      el.addEventListener("click", () => {
+        mode = el.dataset.mode; buildPad(); buzz();
+        if (mode === "graph") requestAnimationFrame(drawGraph);
+      }));
+    $("#btn-copy").addEventListener("click", copyResult);
+    $("#btn-clear-history").addEventListener("click", () => {
+      state.history = []; save(); buildHistory(); toast("History cleared");
+    });
+    const glass = $("#glass-range");
+    glass.value = state.glass;
+    glass.addEventListener("input", () => { state.glass = Number(glass.value); applyTheme(); save(); });
+    const anim = $("#anim-toggle");
+    anim.checked = state.anim;
+    anim.addEventListener("change", () => { state.anim = anim.checked; applyTheme(); save(); });
+    const graphBtn = $("#graph-draw");
+    if (graphBtn) graphBtn.addEventListener("click", drawGraph);
+    document.addEventListener("keydown", e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const overlay = document.querySelector(".sheet.on") || $("#drawer.on");
+      if (e.key === "Escape") { closeSheets(); closeDrawer(); return; }
+      if (e.key === "Tab" && overlay) {
+        const items = [...overlay.querySelectorAll("button, input, select, [tabindex]")]
+          .filter(el => !el.disabled && el.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        return;
+      }
+      if (overlay) return; // typing must not reach the keypad behind a panel
+      if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      // Enter/Space on a focused button activates that button natively;
+      // running equals() too would double-act (equals, then the key input).
+      if (e.key === "Enter" && document.activeElement.tagName === "BUTTON") return;
+      if (/^[0-9.+\-*/()^%!]$/.test(e.key)) input(e.key);
+      else if (/^[a-zA-Z]$/.test(e.key)) input(e.key.toLowerCase());
+      else if (e.key === "Enter" || e.key === "=") equals();
+      else if (e.key === "Backspace") backspace();
+    });
+    let startX = null;
+    document.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener("touchend", e => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (startX < 28 && dx > 70) openDrawer();
+      if (dx < -70 && $("#drawer").classList.contains("on")) closeDrawer();
+      startX = null;
+    }, { passive: true });
+  }
+
+  buildThemes();
+  buildConverter();
+  buildProgrammer();
+  wire();
+  applyTheme();
+  buildPad();
+  render(false);
+})();
