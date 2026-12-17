@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.9"
+VERSION = "1.0.10"
 PKG = "com.arj.calcforgepro"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -110,7 +110,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10009", VERSION), pkg_info
+    assert pkg_info == (PKG, "10010", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -121,7 +121,7 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Pro 1.0.9 for Android\n\n"
+        "# CalcForge Pro 1.0.10 for Android\n\n"
         "A scientific calculator, converter and graph plotter by A.R.J.\n\n"
         "- Scientific functions, DEG/RAD, memory, unit converter, programmer bases and graph.\n"
         "- 16 glass themes including Gaming Neon, Cyber Red and Arctic Glass, "

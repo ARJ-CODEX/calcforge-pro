@@ -1,13 +1,13 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.9 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.9`)
+**Current version:** 1.0.10 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.10`)
 
 CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Getting started
 Tap numbers and operators. The big display shows the
-expression you are typing; the small gray line on top shows the
-realtime result (for example = 25) before you press =.
+expression you are typing; the small gray line below it shows the
+realtime result (for example 25) before you press =.
 Tap = to finish: the top line shows the expression with =, the big display
 shows the result, and the calculation is saved to History.
 Tap the copy button to copy the result. Backspace deletes the last number,

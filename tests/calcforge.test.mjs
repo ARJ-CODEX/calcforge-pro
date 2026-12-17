@@ -145,7 +145,7 @@ test("regression: locale helper and guide stay in sync", () => {
   assert.equal(JSON.parse(m[1]), fs.readFileSync(path.join(root, "GUIDE.md"), "utf8"));
   assert.ok(m[1].includes("200+10%"), "guide states exact percent behavior");
 });
-test("display model 1.0.9: expression big main, realtime result small top", () => {
+test("display model 1.0.10: expression big main, realtime result small below", () => {
   assert.deepEqual(C.displayState("5*5"), { entry: "5", preview: "= 25", top: "= 25", main: "5*5", validExpr: "5*5" });
   const d = C.displayState("9*95*965*6*6*");
   assert.equal(d.entry, "6"); assert.equal(d.preview, "= 29,702,700"); assert.equal(d.main, "9*95*965*6*6*"); assert.equal(d.top, "= 29,702,700");
