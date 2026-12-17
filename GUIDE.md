@@ -1,5 +1,7 @@
 # CalcForge Pro User Guide
 
+**Current version:** 1.0.1 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.1`)
+
 CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Getting started
@@ -68,6 +70,9 @@ Uninstalling the app deletes its data.
 - "Result is too large": the value exceeds what a calculator display can hold.
 - If the display looks crowded, rotate the phone or reduce system font size;
   keys keep a minimum touch target and text never overflows its frame.
+
+## Back button
+Pressing Android Back on the main screen asks Stay or Exit before CalcForge Pro closes. Inside the app, Back closes the open panel immediately. Settings and history save instantly, so panels close immediately.
 
 ## Platform notes
 Android only, signed with the A.R.J Android release key. No Web or PWA release.

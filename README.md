@@ -9,10 +9,26 @@ CalcForge Pro for Android: scientific calculator, unit converter, programmer mod
 - English interface and numerals on every device locale.
 - Scientific functions, DEG/RAD, memory, unit converter, programmer bases and a function graph.
 
+<!-- download-status:start -->
 ## Download
-Android only. Download the signed APK from the GitHub Release and verify it
-against `SHA256SUMS`. Signed with the A.R.J Android release key.
-No Web or PWA release.
+
+**Current version:** 1.0.1 (2026-12-17)
+
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.1`)
+
+Version 1.0.1 is a native Android release by A.R.J. Download `CalcForge-Pro-1.0.1-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+
+### Verify before installing
+
+- Download only from the official GitHub Releases page above.
+- Verify the SHA-256 checksum of every downloaded asset against `SHA256SUMS` published with this release before installing or running it; checksum verification does not replace code signing.
+- No Pro checkout, sponsor link, crypto gateway, or wallet address is configured in this release, and no payment is taken in the app. The free version is complete.
+- See [CHANGELOG.md](CHANGELOG.md) for version history and update notes. Back up or export your data before updating when the app provides an export option.
+<!-- download-status:end -->
+
+## Back button and exiting
+
+Back inside CalcForge Pro works immediately: it closes the open panel, sheet, or view and returns to the previous screen. Back on the main (root) screen does not exit silently; it asks **Stay** or **Exit** first. If unsaved changes or a running operation would be lost, the prompt says so clearly, and unsaved edits ask **Discard** or **Keep editing** instead of being lost silently.
 
 ## Guide
 See [GUIDE.md](GUIDE.md); the same guide is inside the app.
