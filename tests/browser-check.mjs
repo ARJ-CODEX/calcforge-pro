@@ -31,13 +31,35 @@ try {
   };
   for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "62");
+  // 1.0.6: big main display shows the live result BEFORE =; top = expression
+  for (const k of ["C", "5", "×", "5"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "5×5");
+  assert.equal(await page.textContent("#result"), "25", "live result in big main before =");
+  await tap("=");
+  assert.equal(await page.textContent("#expr"), "5×5 =");
+  assert.equal(await page.textContent("#result"), "25");
+  // Screenshot case: double x tap must not break the live result
+  for (const k of ["C","5","×","5","×","5","×","5","×","×","6","4","3","6","4","2","+","2","3"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "5×5×5×5×643642+23");
+  assert.equal(await page.textContent("#result"), "402,276,273", "screenshot live result before =");
+  await tap("=");
+  assert.equal(await page.textContent("#result"), "402,276,273");
+  // Trailing operator: main keeps live result, expression not duplicated
+  for (const k of ["C","9","×","9","5","×","9","6","5","×","6","×","6","×"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "9×95×965×6×6×");
+  assert.equal(await page.textContent("#result"), "29,702,700");
+  await tap("⌫"); assert.equal(await page.textContent("#result"), "29,702,700");
+  await tap("="); assert.equal(await page.textContent("#result"), "29,702,700");
+  for (const k of ["×","2","="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");
+  await tap("C"); assert.equal(await page.textContent("#result"), "0");
   // drawer + themes
   await page.click("#btn-menu");
   await page.waitForTimeout(420);
   assert.ok(await page.evaluate(() => document.querySelector("#drawer").classList.contains("on")));
   await page.click('[data-open="sheet-themes"]');
   await page.waitForTimeout(420);
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".themecard").length), 10);
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".themecard").length), 16);
   await page.evaluate(() => document.querySelector('[data-theme="neon"]').click());
   assert.equal(await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()), "#00f0ff");
@@ -68,6 +90,65 @@ try {
     assert.ok((await page.textContent("#graph-note")).includes("sin(x)"));
     await page.click('[data-mode="sci"]');
   }
+  // Heavy-test regressions (MiniMax 1.0.5, synced Pro<->Lite).
+  const storageKey = await page.evaluate(() => window.APP_CONFIG.storage);
+  const histCount = () => page.evaluate(k =>
+    JSON.parse(localStorage.getItem(k)).history.length, storageKey);
+  for (const k of ["C", "5", "+", "5", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "10");
+  for (const k of ["−", "3", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "7", "minus after = chains");
+  const beforeRepeat = await histCount();
+  await tap("="); await tap("=");
+  assert.equal(await histCount(), beforeRepeat, "repeat equals duplicates history");
+  for (const k of ["C", "1", "÷", "3", "=", "×", "3", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "1", "1/3 chain precision");
+  // Closed overlays inert: no Tab stops off-screen.
+  const offscreen = await page.evaluate(() =>
+    [...document.querySelectorAll(".drawer, .sheet")]
+      .filter(e => !e.classList.contains("on") && !e.inert).length);
+  assert.equal(offscreen, 0, "closed drawer/sheets must be inert");
+  assert.equal(await page.evaluate(() =>
+    document.querySelector(".display").hasAttribute("aria-live")), false,
+    "aria-live must not wrap whole display");
+  // Glass at minimum must not fade digits.
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k));
+    s.glass = 55; localStorage.setItem(k, JSON.stringify(s)); }, storageKey);
+  await page.reload(); await page.waitForSelector(".key");
+  assert.equal(await page.evaluate(() =>
+    getComputedStyle(document.querySelector(".display")).opacity), "1",
+    "glass must scale panel alpha, not fade display text");
+  // Long expression: display capped, keys reachable, overflow zero.
+  await page.evaluate(() => { for (let i = 0; i < 400; i++)
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true })); });
+  for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 },
+                    { width: 280, height: 653 }]) {
+    await page.setViewportSize(vp); await page.waitForTimeout(150);
+    const m = await page.evaluate(() => ({
+      xOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      dispH: document.querySelector(".display").getBoundingClientRect().height,
+      padH: document.querySelector("#pad").getBoundingClientRect().height,
+      keyMin: Math.min(...[...document.querySelectorAll(".key")]
+        .map(k => k.getBoundingClientRect().height)) }));
+    assert.ok(m.xOver <= 0, "x overflow " + JSON.stringify({ vp, m }));
+    assert.ok(m.dispH < vp.height * 0.55, "display capped " + JSON.stringify({ vp, m }));
+    assert.ok(m.padH > 0 && m.keyMin >= 30, "keys usable " + JSON.stringify({ vp, m }));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Back dirty guard reachable: dirty panel/sheet input asks Discard.
+  if (pro) {
+    await page.click('[data-mode="graph"]');
+    await page.fill("#graph-expr", "2x+1");
+    await page.evaluate(() => window.__arjBack());
+    await page.waitForTimeout(100);
+    assert.ok((await page.textContent("body")).includes("Discard"),
+      "dirty graph input must ask Discard/Keep editing");
+    await page.evaluate(() => [...document.querySelectorAll("button")]
+      .find(b => b.textContent === "Keep editing").click());
+    await page.click('[data-mode="sci"]');
+  }
+  await page.evaluate(() => localStorage.clear());
+  await page.reload(); await page.waitForSelector(".key");
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, "horizontal overflow " + overflow);

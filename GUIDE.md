@@ -1,25 +1,29 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.1 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.1`)
+**Current version:** 1.0.6 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.6`)
 
-CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
+CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Getting started
-Tap numbers and operators. The live preview under the display shows the
-result as you type. Tap = to finish; the calculation is saved to History.
+Tap numbers and operators. The small gray line on top shows the expression;
+the big display below shows the live result as you type, before you press =.
+Tap = to finish: the top line shows the expression with =, the big display
+keeps the result, and the calculation is saved to History.
 Tap the copy button to copy the result. Backspace deletes the last number,
 operator or function name. C clears everything.
 
 ## Menu
 The hamburger menu (top left) opens History, Themes, Settings and this guide.
-Swipe from the left edge to open it. Escape or tapping outside closes panels.
+Swipe right starting a little in from the left edge to open it (the very edge is Android's Back gesture). Escape or tapping outside closes panels.
 
 ## Themes and transparency
-Ten themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
+Sixteen themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
 Royal Gold, Midnight Blue, Emerald Arena, Sunset Drive, Arctic Glass,
-Candy Pop and Mono Carbon. Panels use real transparency with a blurred,
-animated aurora background and floating glass orbs. In Settings you can
-adjust display transparency and turn animations off. The app also respects
+Candy Pop, Mono Carbon and six gaming themes — RGB Arena, Toxic Reactor,
+Void Runner, Plasma Strike, Dragon Ember and Frostbyte Arena. Panels use real transparency over a static aurora background
+with glass orbs; motion is transform/opacity only so key presses stay smooth. In Settings you can
+adjust panel transparency, turn animations off, and turn key
+sound and vibration on or off. The app also respects
 the system reduced-motion setting.
 
 ## History
@@ -32,8 +36,9 @@ the app has no network permission and works fully offline.
 - Functions: sin, cos, tan, ln, log (base 10), sqrt, abs; constants pi and e.
 - Powers with x^y and x-squared, factorial n!, reciprocal 1/x, parentheses.
 - Memory: MC clears, MR recalls, M+ and M- add or subtract the current value.
-- Percent: `50%` means 0.5, so `200+10%` is 200.1; use `200*1.1` to add
-  ten percent. Between two numbers `%` is modulo: `10%3` is 1.
+- Percent applies to the whole term: `50%` is 0.5, `200+10%` is 200.1 and
+  `100/(2+3)%` is 0.2; use `200*1.1` to add ten percent. Between two
+  values `%` is modulo: `10%3` is 1.
 - A hardware keyboard works too: digits, operators and function names
   such as `sin(90)` can be typed directly.
 
@@ -72,7 +77,8 @@ Uninstalling the app deletes its data.
   keys keep a minimum touch target and text never overflows its frame.
 
 ## Back button
-Pressing Android Back on the main screen asks Stay or Exit before CalcForge Pro closes. Inside the app, Back closes the open panel immediately. Settings and history save instantly, so panels close immediately.
+Pressing Android Back on the main screen asks Stay or Exit before CalcForge Pro closes. Inside the app, Back closes the open panel immediately. Settings save instantly. If a converter, programmer or graph field has
+unsaved edits, Back asks Discard or Keep editing instead of losing them.
 
 ## Platform notes
 Android only, signed with the A.R.J Android release key. No Web or PWA release.

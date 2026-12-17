@@ -6,7 +6,7 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  let state = { theme: "forge", glass: 100, anim: true, angle: "deg", history: [], memory: 0 };
+  let state = { theme: "forge", glass: 100, anim: true, sound: true, vibrate: true, angle: "deg", history: [], memory: 0 };
   try {
     const raw = localStorage.getItem(CFG.storage);
     if (raw) {
@@ -15,12 +15,15 @@
         if (C.THEMES.some(t => t.id === p.theme)) state.theme = p.theme;
         if (Number.isFinite(p.glass)) state.glass = Math.min(100, Math.max(55, p.glass));
         if (typeof p.anim === "boolean") state.anim = p.anim;
+        if (typeof p.sound === "boolean") state.sound = p.sound;
+        if (typeof p.vibrate === "boolean") state.vibrate = p.vibrate;
         if (p.angle === "rad" || p.angle === "deg") state.angle = p.angle;
         if (Number.isFinite(p.memory)) state.memory = p.memory;
         if (Array.isArray(p.history)) state.history = p.history
-          .filter(h => h && typeof h.e === "string" && typeof h.r === "string" &&
-            h.e.length <= C.MAX_EXPR && h.r.length <= 64 &&
-            (h.v === undefined || (typeof h.v === "string" && h.v.length <= 64)))
+          .filter(h => h && typeof h.e === "string" && h.e.length >= 1 && h.e.length <= C.MAX_EXPR &&
+            typeof h.r === "string" && h.r.length >= 1 && h.r.length <= 64 &&
+            typeof h.v === "string" && /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(h.v))
+          .map(h => ({ e: h.e, r: h.r, v: h.v, t: Number.isFinite(h.t) ? h.t : 0 }))
           .slice(0, 200);
       }
     }
@@ -39,8 +42,10 @@
   function applyTheme() {
     const t = C.THEMES.find(x => x.id === state.theme) || C.THEMES[0];
     const r = document.documentElement.style;
-    r.setProperty("--bg", t.bg); r.setProperty("--panel", t.panel);
-    r.setProperty("--key", t.key); r.setProperty("--text", t.text);
+    const scaleAlpha = rgba => rgba.replace(/([\d.]+)\)$/,
+      m => String(Math.min(1, Math.max(0, parseFloat(m) * state.glass / 100))) + ")");
+    r.setProperty("--bg", t.bg); r.setProperty("--panel", scaleAlpha(t.panel));
+    r.setProperty("--key", scaleAlpha(t.key)); r.setProperty("--text", t.text);
     r.setProperty("--accent", t.accent); r.setProperty("--accent2", t.accent2);
     r.setProperty("--glow", t.glow);
     r.setProperty("--glass", String(state.glass / 100));
@@ -53,24 +58,57 @@
     if (meta) meta.setAttribute("content", t.bg);
   }
 
+  const shown = { expr: null, preview: null, result: null };
+  function setText(el, key, value) {
+    if (shown[key] !== value) { shown[key] = value; el.textContent = value; }
+  }
   function render(pop) {
-    exprEl.textContent = expr ? expr.replace(/\*/g, "×").replace(/\//g, "÷") : " ";
-    let preview = "";
-    if (expr && !justEval) {
-      try { preview = "= " + C.formatNumber(C.evaluate(expr, { angle: state.angle })); }
-      catch (e) { preview = ""; }
-    }
-    previewEl.textContent = preview;
+    const pretty = expr.replace(/\*/g, "×").replace(/\//g, "÷");
+    setText(exprEl, "expr", expr ? pretty : " ");
+    const ds = C.displayState(expr, { angle: state.angle });
+    setText(previewEl, "preview", ""); // live result is in the big main display (1.0.6)
     if (!justEval) {
-      resultEl.classList.remove("error");
-      resultEl.textContent = expr ? (preview ? preview.slice(2) : expr.replace(/\*/g, "×").replace(/\//g, "÷")) : "0";
+      if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
+      setText(resultEl, "result", ds.main);
     }
     if (pop && state.anim) {
       resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
     }
   }
 
-  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+  /* Key feedback: optional vibration + a short WebAudio click.
+     The AudioContext is created lazily on the first tap (never at
+     startup, so no extra audio process), reused for every key, and
+     suspended when the app is hidden. Both can be turned off in
+     Settings and the choice is persisted. */
+  let audioCtx = null;
+  function clickSound(ms) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(ms >= 40 ? 220 : ms >= 14 ? 990 : 720, t);
+      /* Audible but clean: quick attack avoids a harsh onset, peak
+         0.22 stays well below clipping for a single triangle tone. */
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.08);
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && audioCtx && audioCtx.state === "running") audioCtx.suspend();
+  });
+  function buzz(ms) {
+    if (state.vibrate) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+    if (state.sound) clickSound(ms || 8);
+  }
   let toastTimer = null;
   function toast(msg) {
     const el = $("#toast"); el.textContent = msg; el.classList.add("on");
@@ -80,15 +118,23 @@
 
   function input(token) {
     buzz();
-    if (justEval && (/^[-0-9.(]/.test(token) || /^[a-z]$/.test(token) ||
-        /^(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau|e)\(?$/.test(token)))
-      expr = "";
+    if (justEval && /^[0-9.(]$/.test(token)) expr = "";
+    if (justEval && /^(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau|e)\(?$/.test(token)) expr = "";
+    // Operators (+ - * / ^ % !) after = chain from the result: 5+5= -3= is 7.
     justEval = false;
+    // Operator hygiene: a second operator replaces the first instead of
+    // building an invalid "5**3" (screenshot case); "-" after * / ^ is a
+    // negative operand and stays. Leading operators (except -) are ignored.
+    if (/^[+\-*/^]$/.test(token)) {
+      if (!expr && token !== "-") { render(false); return; }
+      if (/[+\-*/^]$/.test(expr) && !(token === "-" && /[*\/^]$/.test(expr)))
+        expr = expr.slice(0, -1);
+    }
     if (expr.length + token.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
     expr += token;
     render(false);
   }
-  function clearAll() { expr = ""; justEval = false; render(false); }
+  function clearAll() { buzz(); expr = ""; justEval = false; render(false); }
   function backspace() {
     buzz();
     justEval = false;
@@ -97,27 +143,28 @@
     render(false);
   }
   function equals() {
-    if (!expr) return;
+    if (!expr || justEval) return; // repeat = never duplicates history
     buzz(14);
     try {
-      const value = C.evaluate(expr, { angle: state.angle });
+      const value = C.evaluate(C.displayState(expr, { angle: state.angle }).validExpr || expr, { angle: state.angle });
       const formatted = C.formatNumber(value);
       state.history.unshift({ e: expr, r: formatted, v: C.plainNumber(value), t: Date.now() });
       state.history = state.history.slice(0, 200);
       save();
-      resultEl.classList.remove("error");
-      resultEl.textContent = formatted;
-      exprEl.textContent = expr.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
-      previewEl.textContent = "";
+      const doneExpr = expr.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
       expr = C.plainNumber(value);
       justEval = true;
-      render(true);
-      resultEl.textContent = formatted;
-      exprEl.textContent = state.history[0].e.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
+      resultEl.classList.remove("error");
+      setText(resultEl, "result", formatted);
+      setText(exprEl, "expr", doneExpr);
+      setText(previewEl, "preview", "");
+      if (state.anim) {
+        resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
+      }
     } catch (e) {
       resultEl.classList.add("error");
-      resultEl.textContent = e.message || "Error";
-      previewEl.textContent = "";
+      setText(resultEl, "result", e.message || "Error");
+      setText(previewEl, "preview", "");
       buzz(40);
     }
   }
@@ -137,30 +184,43 @@
     ["±", "fn", toggleSign], ["0", "", () => input("0")], [".", "", () => input(".")], ["=", "eq", equals]
   ];
   function toggleSign() {
-    buzz(); justEval = false;
-    expr = expr === "-" ? ""
+    buzz();
+    const next = expr === "-" ? ""
       : expr.startsWith("-(") && expr.endsWith(")") ? expr.slice(2, -1)
       : expr ? "-(" + expr + ")" : "-";
+    if (next.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
+    justEval = false; expr = next;
     render(false);
   }
   const SCI = [
     ["DEG", "fn", toggleAngle], ["sin", "fn", () => input("sin(")], ["cos", "fn", () => input("cos(")], ["tan", "fn", () => input("tan(")], ["π", "fn", () => input("pi")],
     ["ln", "fn", () => input("ln(")], ["log", "fn", () => input("log(")], ["√", "fn", () => input("sqrt(")], ["x²", "fn", () => input("^2")], ["e", "fn", () => input("e")],
-    ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { expr = expr ? "1/(" + expr + ")" : "1/"; justEval = false; render(false); }],
+    ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { const n = expr ? "1/(" + expr + ")" : "1/";
+      if (n.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
+      expr = n; justEval = false; render(false); }],
     ["MC", "fn", () => { state.memory = 0; save(); toast("Memory cleared"); }],
-    ["MR", "fn", () => input(C.plainNumber(state.memory))],
+    ["MR", "fn", () => { if (!Number.isFinite(state.memory)) { toast("Memory is empty"); return; }
+      input(C.plainNumber(state.memory)); }],
     ["M+", "fn", () => memAdd(1)], ["M−", "fn", () => memAdd(-1)],
     ["|x|", "fn", () => input("abs(")]
   ];
   function memAdd(sign) {
     try {
       const v = expr ? C.evaluate(expr, { angle: state.angle }) : 0;
-      state.memory += sign * v; save(); toast("Memory: " + C.formatNumber(state.memory));
+      const next = state.memory + sign * v;
+      if (!Number.isFinite(next)) { toast("Memory is too large"); return; }
+      state.memory = next; save(); toast("Memory: " + C.formatNumber(state.memory));
     } catch (e) { toast(e.message); }
   }
   function toggleAngle() {
     state.angle = state.angle === "deg" ? "rad" : "deg"; save();
-    buildPad(); render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
+    const degBtn = document.querySelector('[data-angle-btn="1"]');
+    if (degBtn) {
+      degBtn.textContent = state.angle.toUpperCase();
+      degBtn.setAttribute("aria-label", "Angle unit, currently " +
+        (state.angle === "deg" ? "degrees" : "radians"));
+    }
+    render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
   }
 
   function buildPad() {
@@ -184,6 +244,7 @@
       b.type = "button";
       b.className = "key " + cls;
       b.textContent = label === "DEG" ? state.angle.toUpperCase() : label;
+      if (label === "DEG") b.dataset.angleBtn = "1";
       b.setAttribute("aria-label", label === "DEG"
         ? "Angle unit, currently " + (state.angle === "deg" ? "degrees" : "radians")
         : KEY_LABELS[label] || label);
@@ -207,48 +268,60 @@
   }
 
   /* Sheets and drawer: timers own their element (ChatForge lesson). */
-  let sheetTimer = null;
   let lastFocus = null;
-  function focusFirst(container) {
-    const el = container.querySelector("button, input, select, [tabindex]");
-    if (el) el.focus();
+  function syncOverlays() {
+    document.querySelectorAll(".drawer, .sheet").forEach(el => {
+      const on = el.classList.contains("on");
+      el.inert = !on;
+      el.setAttribute("aria-hidden", String(!on));
+    });
+    $("#scrim").setAttribute("aria-hidden", "true");
+  }
+  function rememberFocus() {
+    if (!document.querySelector(".sheet.on, #drawer.on") &&
+        document.activeElement && document.activeElement !== document.body)
+      lastFocus = document.activeElement;
   }
   function restoreFocus() {
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
     lastFocus = null;
   }
   function openSheet(id) {
-    clearTimeout(sheetTimer);
-    if (!document.querySelector(".sheet.on") && !$("#drawer").classList.contains("on"))
-      lastFocus = document.activeElement;
+    rememberFocus();
     document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("on", s.id === id));
     $("#scrim").classList.add("on");
     $("#drawer").classList.remove("on");
-    focusFirst(document.getElementById(id));
+    syncOverlays();
+    const target = document.querySelector("#" + id + " [data-close], #" + id + " button");
+    if (target) target.focus();
   }
   function closeSheets() {
     const wasOpen = !!document.querySelector(".sheet.on");
     document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on"));
-    $("#scrim").classList.remove("on");
-    if (wasOpen) restoreFocus();
+    if (!$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on");
+    syncOverlays();
+    if (wasOpen && !$("#drawer").classList.contains("on")) restoreFocus();
   }
   function openDrawer() {
-    if (!$("#drawer").classList.contains("on")) lastFocus = document.activeElement;
+    rememberFocus();
     $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
-    focusFirst($("#drawer"));
+    syncOverlays();
+    const target = document.querySelector("#drawer .navitem");
+    if (target) target.focus();
   }
   function closeDrawer() {
     const wasOpen = $("#drawer").classList.contains("on");
     $("#drawer").classList.remove("on");
     if (!document.querySelector(".sheet.on")) $("#scrim").classList.remove("on");
+    syncOverlays();
     if (wasOpen && !document.querySelector(".sheet.on")) restoreFocus();
   }
-  /* Android shell back button: close an open sheet/drawer before exiting.
-     Called by MainActivity via evaluateJavascript; no JS bridge is exposed. */
-  window.__calcBack = function () {
-    if (document.querySelector(".sheet.on")) { closeSheets(); return true; }
-    if ($("#drawer").classList.contains("on")) { closeDrawer(); return true; }
-    return false;
+  /* Android Back closes an open panel before leaving the app (no JS bridge:
+     the shell calls this one-way through evaluateJavascript). */
+  window.__arjCloseOverlays = function () {
+    const open = !!document.querySelector(".sheet.on, #drawer.on");
+    if (open) { closeSheets(); closeDrawer(); }
+    return open;
   };
 
   function buildThemes() {
@@ -283,7 +356,7 @@
       `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(h.e.replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
     list.querySelectorAll(".histitem").forEach(el => el.addEventListener("click", () => {
       const h = state.history[Number(el.dataset.i)];
-      expr = String(h.v || h.r.replace(/,/g, "")).slice(0, C.MAX_EXPR); justEval = false;
+      expr = typeof h.v === "string" ? h.v : "0"; justEval = false;
       closeSheets(); render(false);
     }));
   }
@@ -357,7 +430,6 @@
     ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
     ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
     ctx.strokeStyle = t.accent; ctx.lineWidth = 2.6;
-    ctx.shadowColor = t.glow; ctx.shadowBlur = 12;
     ctx.beginPath();
     let pen = false;
     pts.forEach(p => {
@@ -396,10 +468,20 @@
     });
     const glass = $("#glass-range");
     glass.value = state.glass;
-    glass.addEventListener("input", () => { state.glass = Number(glass.value); applyTheme(); save(); });
+    glass.addEventListener("input", () => {
+      state.glass = Number(glass.value);
+      applyTheme(); // scales panel/key alpha only; digits never fade
+    });
+    glass.addEventListener("change", () => { applyTheme(); save(); });
     const anim = $("#anim-toggle");
     anim.checked = state.anim;
     anim.addEventListener("change", () => { state.anim = anim.checked; applyTheme(); save(); });
+    const soundT = $("#sound-toggle");
+    soundT.checked = state.sound;
+    soundT.addEventListener("change", () => { state.sound = soundT.checked; save(); if (state.sound) buzz(); });
+    const vibrateT = $("#vibrate-toggle");
+    vibrateT.checked = state.vibrate;
+    vibrateT.addEventListener("change", () => { state.vibrate = vibrateT.checked; save(); if (state.vibrate) buzz(); });
     const graphBtn = $("#graph-draw");
     if (graphBtn) graphBtn.addEventListener("click", drawGraph);
     document.addEventListener("keydown", e => {
@@ -430,7 +512,7 @@
     document.addEventListener("touchend", e => {
       if (startX === null) return;
       const dx = e.changedTouches[0].clientX - startX;
-      if (startX < 28 && dx > 70) openDrawer();
+      if (startX >= 48 && dx > 70) openDrawer(); // 48px+ only: the screen edge belongs to the Android Back gesture
       if (dx < -70 && $("#drawer").classList.contains("on")) closeDrawer();
       startX = null;
     }, { passive: true });
@@ -442,6 +524,7 @@
   wire();
   applyTheme();
   buildPad();
+  syncOverlays();
   render(false);
 
   /* ---- Back law (2026-12-17) ----
@@ -452,10 +535,12 @@
      this returns "back". Exit goes through the native bridge so the
      activity finishes cleanly (no orphaned workers). */
   (function () {
-    var CFG = { app: "CalcForge Pro", exclude: "body",
-      layerSel: ".sheet",
-      layerOpen: function () { return !!document.querySelector(".sheet.on, #drawer.on"); },
-      closeLayer: function () { closeSheets(); closeDrawer(); } };
+    var CFG = { app: "CalcForge Pro", exclude: "#sheet-settings",
+      layerSel: ".sheet, .panel",
+      layerOpen: function () { return !!document.querySelector(".sheet.on, #drawer.on") ||
+        (mode !== "basic" && mode !== "sci"); },
+      closeLayer: function () { closeSheets(); closeDrawer();
+        if (mode !== "basic" && mode !== "sci") { mode = CFG.pro ? "sci" : "basic"; buildPad(); } } };
     var initial = new WeakMap(), dirty = new Set(), dialog = null;
     function excluded(el) {
       if (!el || !el.matches || !el.matches("input,textarea,select")) return true;

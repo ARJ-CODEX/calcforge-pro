@@ -78,8 +78,8 @@ test("graph points handle gaps", () => {
   assert.ok(gap.some(p => p.y === null));
 });
 test("ten themes, distinct, complete", () => {
-  assert.equal(C.THEMES.length, 10);
-  assert.equal(new Set(C.THEMES.map(t => t.id)).size, 10);
+  assert.equal(C.THEMES.length, 16);
+  assert.equal(new Set(C.THEMES.map(t => t.id)).size, 16);
   for (const t of C.THEMES) for (const k of ["name","bg","panel","key","text","accent","accent2","glow"])
     assert.ok(t[k], t.id + " " + k);
   assert.ok(C.THEMES.some(t => /Gaming/.test(t.name)));
@@ -144,4 +144,12 @@ test("regression: locale helper and guide stay in sync", () => {
   const m = guideJs.match(/window\.GUIDE_TEXT = (".*");/s);
   assert.equal(JSON.parse(m[1]), fs.readFileSync(path.join(root, "GUIDE.md"), "utf8"));
   assert.ok(m[1].includes("200+10%"), "guide states exact percent behavior");
+});
+test("display model: live result in big main before =, expression on top", () => {
+  assert.deepEqual(C.displayState("5*5"), { entry: "5", preview: "= 25", main: "25", validExpr: "5*5" });
+  const d = C.displayState("9*95*965*6*6*");
+  assert.equal(d.entry, "6"); assert.equal(d.preview, "= 29,702,700"); assert.equal(d.main, "29,702,700");
+  assert.equal(C.displayState("").entry, "0");
+  assert.equal(C.displayState("5+").preview, "");
+  assert.equal(C.displayState("-5").entry, "-5");
 });

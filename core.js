@@ -50,10 +50,10 @@
         let j = i;
         while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
         const word = s.slice(i, j).toLowerCase();
-        if (word === "pi") tokens.push({ t: "num", v: Math.PI, text: "pi" });
-        else if (word === "e") tokens.push({ t: "num", v: Math.E, text: "e" });
-        else if (word === "tau") tokens.push({ t: "num", v: Math.PI * 2, text: "tau" });
-        else if (FUNCS[word]) tokens.push({ t: "func", v: word });
+        if (word === "pi") tokens.push({ t: "num", v: Math.PI, text: "pi", constant: true });
+        else if (word === "e") tokens.push({ t: "num", v: Math.E, text: "e", constant: true });
+        else if (word === "tau") tokens.push({ t: "num", v: Math.PI * 2, text: "tau", constant: true });
+        else if (Object.prototype.hasOwnProperty.call(FUNCS, word)) tokens.push({ t: "func", v: word });
         else throw new Error("Unknown name: " + word);
         i = j; continue;
       }
@@ -73,7 +73,7 @@
     const deg = !opts || opts.angle !== "rad";
     const tokens = tokenize(input);
     if (!tokens.length) throw new Error("Enter an expression");
-    let pos = 0;
+    let pos = 0, depth = 0;
     const peek = () => tokens[pos];
     const next = () => tokens[pos++];
 
@@ -96,21 +96,27 @@
           next(); const r = parseUnary();
           if (tok.t === "/") { if (r === 0) throw new Error("Cannot divide by zero"); v = v / r; }
           else v = v * r;
-        } else if (tok && tok.t === "%" && startsFactor(tokens[pos + 1])) {
-          next(); const r = parseUnary();
-          if (r === 0) throw new Error("Cannot divide by zero");
-          v = v % r;
-        } else if (startsFactor(tok)) {
+        } else if (tok && tok.t === "%") {
+          next();
+          if (startsFactor(peek())) { // between two values: modulo, 10%3 = 1
+            const r = parseUnary();
+            if (r === 0) throw new Error("Cannot divide by zero");
+            v = v % r;
+          } else v = v / 100; // percent of the whole term: 100/(2+3)% = 0.2
+        } else if (startsFactor(tok) && !(tok.t === "num" && !tok.constant)) {
           v = v * parseUnary(); // implicit multiplication: 2pi, 3(1+2)
         } else break;
       }
       return v;
     }
     function parseUnary() {
-      const tok = peek();
-      if (tok && tok.t === "-") { next(); return -parseUnary(); }
-      if (tok && tok.t === "+") { next(); return parseUnary(); }
-      return parsePower();
+      if (++depth > 100) { depth--; throw new Error("Expression is too deeply nested"); }
+      try {
+        const tok = peek();
+        if (tok && tok.t === "-") { next(); return -parseUnary(); }
+        if (tok && tok.t === "+") { next(); return parseUnary(); }
+        return parsePower();
+      } finally { depth--; }
     }
     function parsePower() {
       let v = parsePostfix();
@@ -125,7 +131,6 @@
       for (;;) {
         const tok = peek();
         if (tok && tok.t === "!") { next(); v = factorial(v); }
-        else if (tok && tok.t === "%" && !startsFactor(tokens[pos + 1])) { next(); v = v / 100; }
         else break;
       }
       return v;
@@ -147,8 +152,16 @@
           next();
         } else arg = parseUnary();
         let a = arg;
-        if (deg && TRIG.has(tok.v)) a = arg * Math.PI / 180;
+        if (deg && TRIG.has(tok.v)) {
+          const norm = ((arg % 360) + 360) % 360;
+          if (tok.v === "tan" && (norm === 90 || norm === 270))
+            throw new Error("Tangent is undefined at this angle");
+          a = arg * Math.PI / 180;
+        }
+        if (tok.v === "tan" && Math.abs(Math.cos(a)) < 1e-12)
+          throw new Error("Tangent is undefined at this angle");
         let r = FUNCS[tok.v](a);
+        if (TRIG.has(tok.v) && Math.abs(r) < 1e-15) r = 0;
         if (deg && INVTRIG.has(tok.v)) r = r * 180 / Math.PI;
         return r;
       }
@@ -160,6 +173,32 @@
     if (typeof result !== "number" || Number.isNaN(result)) throw new Error("Result is not a number");
     if (!Number.isFinite(result)) throw new Error("Result is too large");
     return result;
+  }
+
+
+  /* Display model (1.0.6, user-directed): small gray expression on top,
+     big main display shows the LIVE result before = is pressed
+     ("5*5" -> main 25, trailing "9*95*...*6*" -> main 29,702,700).
+     With no complete operation yet, main shows the current entry.
+     After =, top shows "expression =" and main keeps the result. */
+  function displayState(input, opts) {
+    const expr = String(input == null ? "" : input);
+    if (!expr) return { entry: "0", preview: "", main: "0", validExpr: "" };
+    let valid = expr;
+    for (;;) {
+      const stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
+        .replace(/[+\-*/^(,]+$/, "");
+      if (stripped === valid) break;
+      valid = stripped;
+    }
+    const nums = expr.match(/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|pi|tau|(?<![a-z])e(?![a-z])/g);
+    let entry = nums && nums.length ? nums[nums.length - 1] : "0";
+    if (/^-\d/.test(expr) && nums && nums.length === 1) entry = "-" + entry;
+    let preview = "";
+    if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
+      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+    }
+    return { entry, preview, main: preview ? preview.slice(2) : entry, validExpr: valid };
   }
 
   function formatNumber(n, precision) {
@@ -180,9 +219,9 @@
   function plainNumber(n) {
     if (!Number.isFinite(n)) return "Error";
     if (n === 0) return "0";
-    const abs = Math.abs(n);
-    if (abs >= 1e15 || abs < 1e-9) return n.toExponential(8).replace(/\.?0+e/, "e");
-    return String(Number(n.toPrecision(12)));
+    /* Full round-trip precision: chaining 1/3 = then *3 gives exactly 1.
+       Display formatting (12 digits) is formatNumber's job, not this one. */
+    return String(n);
   }
 
   /* Unit conversion. Factors are exact definitions where they exist. */
@@ -196,39 +235,45 @@
     area: { base: "m2", units: { cm2: 0.0001, m2: 1, km2: 1e6, ha: 10000, acre: 4046.8564224, ft2: 0.09290304, mi2: 2589988.110336 } }
   };
   function convert(value, category, from, to) {
-    if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Enter a valid number");
+    if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Enter a finite number");
+    let result;
     if (category === "temperature") {
       if (!["C", "F", "K"].includes(from) || !["C", "F", "K"].includes(to))
         throw new Error("Unknown unit");
       const c = from === "C" ? value : from === "F" ? (value - 32) * 5 / 9 : value - 273.15;
       if (c < -273.15) throw new Error("Below absolute zero");
-      return to === "C" ? c : to === "F" ? c * 9 / 5 + 32 : c + 273.15;
+      result = to === "C" ? c : to === "F" ? c * 9 / 5 + 32 : c + 273.15;
+    } else {
+      const has = Object.prototype.hasOwnProperty;
+      const cat = has.call(UNITS, category) ? UNITS[category] : null;
+      if (!cat || !has.call(cat.units, from) || !has.call(cat.units, to))
+        throw new Error("Unknown unit");
+      result = value * cat.units[from] / cat.units[to];
     }
-    // Own-property checks only: inherited names (__proto__, constructor,
-    // toString) must never resolve as categories or units.
-    const cat = Object.prototype.hasOwnProperty.call(UNITS, category) ? UNITS[category] : null;
-    if (!cat || !Object.prototype.hasOwnProperty.call(cat.units, from) ||
-        !Object.prototype.hasOwnProperty.call(cat.units, to)) throw new Error("Unknown unit");
-    return value * cat.units[from] / cat.units[to];
+    if (!Number.isFinite(result)) throw new Error("Result is too large");
+    return result;
   }
 
   function toBase(value, base) {
-    if (![2, 8, 10, 16].includes(base)) throw new Error("Unknown base");
+    if (![2, 8, 10, 16].includes(base)) throw new Error("Unsupported base " + base);
     if (!Number.isSafeInteger(value)) throw new Error("Programmer mode needs a safe whole number");
     return value.toString(base).toUpperCase();
   }
   function fromBase(text, base) {
+    if (![2, 8, 10, 16].includes(base)) throw new Error("Unsupported base " + base);
     const s = String(text).trim().toUpperCase();
-    if (s.length > 64) throw new Error("Number is too large");
-    // A leading minus is accepted in every base so toBase output round-trips.
+    if (s.length > 128) throw new Error("Number is too large");
     const valid = { 2: /^-?[01]+$/, 8: /^-?[0-7]+$/, 10: /^-?[0-9]+$/, 16: /^-?[0-9A-F]+$/ }[base];
-    if (!valid || !valid.test(s)) throw new Error("Invalid digits for base " + base);
-    const v = parseInt(s, base);
+    if (!valid.test(s)) throw new Error("Invalid digits for base " + base);
+    const neg = s.startsWith("-");
+    const v = parseInt(neg ? s.slice(1) : s, base);
     if (!Number.isSafeInteger(v)) throw new Error("Number is too large");
-    return v;
+    return neg ? -v : v;
   }
 
   function graphPoints(expr, xMin, xMax, count, opts) {
+    if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin)
+      throw new Error("Graph range is invalid");
     const pts = [];
     const n = Math.max(10, Math.min(2000, count || 400));
     const source = String(expr == null ? "" : expr);
@@ -261,12 +306,18 @@
     { id: "midnight", name: "Midnight Blue", bg: "#04101f", panel: "rgba(10,32,58,.68)", key: "rgba(18,52,92,.82)", text: "#e1f0ff", accent: "#3aa0ff", accent2: "#7a5cff", glow: "rgba(58,160,255,.5)" },
     { id: "emerald", name: "Emerald Arena", bg: "#03150d", panel: "rgba(8,44,30,.68)", key: "rgba(14,70,48,.82)", text: "#dcffe9", accent: "#2bff88", accent2: "#ffe14d", glow: "rgba(43,255,136,.45)" },
     { id: "sunset", name: "Sunset Drive", bg: "#1c0a18", panel: "rgba(56,20,44,.66)", key: "rgba(88,32,62,.82)", text: "#ffe9f2", accent: "#ff7a3d", accent2: "#ff2e88", glow: "rgba(255,122,61,.5)" },
-    { id: "arctic", name: "Arctic Glass", bg: "#0b1620", panel: "rgba(180,220,240,.16)", key: "rgba(200,230,250,.2)", text: "#f2fbff", accent: "#9fe8ff", accent2: "#ffffff", glow: "rgba(159,232,255,.5)" },
+    { id: "arctic", name: "Arctic Glass", bg: "#0b1620", panel: "rgba(22,44,62,.8)", key: "rgba(32,58,78,.88)", text: "#f2fbff", accent: "#9fe8ff", accent2: "#ffffff", glow: "rgba(159,232,255,.5)" },
     { id: "candy", name: "Candy Pop", bg: "#1a0b24", panel: "rgba(58,24,84,.66)", key: "rgba(92,40,130,.82)", text: "#ffeafd", accent: "#ff6ee7", accent2: "#5cf2ff", glow: "rgba(255,110,231,.5)" },
-    { id: "carbon", name: "Mono Carbon", bg: "#0c0c0c", panel: "rgba(30,30,30,.78)", key: "rgba(48,48,48,.9)", text: "#f2f2f2", accent: "#ffffff", accent2: "#9a9a9a", glow: "rgba(255,255,255,.35)" }
+    { id: "carbon", name: "Mono Carbon", bg: "#0c0c0c", panel: "rgba(30,30,30,.78)", key: "rgba(48,48,48,.9)", text: "#f2f2f2", accent: "#ffffff", accent2: "#9a9a9a", glow: "rgba(255,255,255,.35)" },
+    { id: "rgb-arena", name: "RGB Arena", bg: "#07070f", panel: "rgba(18,18,34,.74)", key: "rgba(30,30,54,.88)", text: "#f2f4ff", accent: "#00e5ff", accent2: "#ff2e88", glow: "rgba(0,229,255,.5)" },
+    { id: "toxic", name: "Toxic Reactor", bg: "#061006", panel: "rgba(12,34,14,.74)", key: "rgba(20,52,22,.88)", text: "#eaffea", accent: "#39ff14", accent2: "#c6ff00", glow: "rgba(57,255,20,.45)" },
+    { id: "void", name: "Void Runner", bg: "#0d0618", panel: "rgba(30,14,52,.74)", key: "rgba(46,24,78,.88)", text: "#f1eaff", accent: "#9d4dff", accent2: "#00f5d4", glow: "rgba(157,77,255,.5)" },
+    { id: "plasma", name: "Plasma Strike", bg: "#14061c", panel: "rgba(44,12,58,.74)", key: "rgba(66,20,86,.88)", text: "#ffeaff", accent: "#ff3df2", accent2: "#3d8bff", glow: "rgba(255,61,242,.5)" },
+    { id: "dragon", name: "Dragon Ember", bg: "#160806", panel: "rgba(52,20,10,.74)", key: "rgba(78,32,16,.88)", text: "#fff0e0", accent: "#ff7a1a", accent2: "#ffd23d", glow: "rgba(255,122,26,.5)" },
+    { id: "frostbyte", name: "Frostbyte Arena", bg: "#04141c", panel: "rgba(10,38,52,.76)", key: "rgba(16,56,76,.9)", text: "#e6fbff", accent: "#4dd8ff", accent2: "#7dffcb", glow: "rgba(77,216,255,.5)" }
   ];
 
-  global.CalcCore = { evaluate, formatNumber, plainNumber, normalizeDigits,
+  global.CalcCore = { evaluate, displayState, formatNumber, plainNumber, normalizeDigits,
     convert, UNITS, toBase, fromBase, graphPoints, THEMES, MAX_EXPR };
   if (typeof module !== "undefined" && module.exports) module.exports = global.CalcCore;
 })(typeof window !== "undefined" ? window : globalThis);
