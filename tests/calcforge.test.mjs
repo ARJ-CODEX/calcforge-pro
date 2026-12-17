@@ -145,11 +145,11 @@ test("regression: locale helper and guide stay in sync", () => {
   assert.equal(JSON.parse(m[1]), fs.readFileSync(path.join(root, "GUIDE.md"), "utf8"));
   assert.ok(m[1].includes("200+10%"), "guide states exact percent behavior");
 });
-test("display model 1.0.7: expression big main, live result small top", () => {
-  assert.deepEqual(C.displayState("5*5"), { entry: "5", preview: "= 25", top: "= 25", main: "5*5", validExpr: "5*5" });
+test("display model 1.0.8: expression small top, realtime result big main", () => {
+  assert.deepEqual(C.displayState("5*5"), { entry: "5", preview: "= 25", top: "5*5", main: "25", validExpr: "5*5" });
   const d = C.displayState("9*95*965*6*6*");
-  assert.equal(d.entry, "6"); assert.equal(d.preview, "= 29,702,700"); assert.equal(d.top, "= 29,702,700"); assert.equal(d.main, "9*95*965*6*6*");
+  assert.equal(d.entry, "6"); assert.equal(d.preview, "= 29,702,700"); assert.equal(d.top, "9*95*965*6*6*"); assert.equal(d.main, "29,702,700");
   assert.equal(C.displayState("").entry, "0");
-  assert.equal(C.displayState("5+").preview, "");
+  assert.equal(C.displayState("5+").preview, "= 5"); assert.equal(C.displayState("5+").main, "5"); assert.equal(C.displayState("5+").top, "5+");
   assert.equal(C.displayState("-5").entry, "-5");
 });
