@@ -12,11 +12,11 @@ CalcForge Pro for Android: scientific calculator, unit converter, programmer mod
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.6 (2026-12-17)
+**Current version:** 1.0.7 (2026-12-17)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.6`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.7`)
 
-Version 1.0.6 is a native Android release by A.R.J. Download `CalcForge-Pro-1.0.6-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.7 is a native Android release by A.R.J. Download `CalcForge-Pro-1.0.7-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
