@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.10"
+VERSION = "1.0.15"
 PKG = "com.arj.calcforgepro"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -110,7 +110,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10010", VERSION), pkg_info
+    assert pkg_info == (PKG, "10015", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -121,11 +121,13 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Pro 1.0.10 for Android\n\n"
+        "# CalcForge Pro 1.0.15 for Android\n\n"
         "A scientific calculator, converter and graph plotter by A.R.J.\n\n"
         "- Scientific functions, DEG/RAD, memory, unit converter, programmer bases and graph.\n"
-        "- 16 glass themes including Gaming Neon, Cyber Red and Arctic Glass, "
-        "with adjustable panel transparency and a static aurora background.\n"
+        "- 20 themes including Gaming Neon, Cyber Red and Arctic Glass, "
+        "with adjustable panel transparency. Four animated SVG themes "
+        "(Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons) use "
+        "transform/opacity motion only and pause when hidden.\n"
         "- Smooth hamburger menu, history, settings and complete in-app guide.\n"
         "- Safe expression parser with no eval; no network permission; fully offline.\n"
         "- English interface and numerals on every device locale.\n"
@@ -133,11 +135,10 @@ def main():
         "state-restore fallback and runtime-only asset whitelist.\n"
         "- Back law: Back on the main screen asks Stay/Exit; unsaved edits ask "
         "Discard/Keep editing instead of being lost silently.\n"
-        "- Key sound (louder, clean click) and vibration with Settings toggles (persisted).\n"
-        "- Display: the expression being typed is in the BIG main display; "
-        "the realtime result is small on the top line before = is "
-        "pressed, and after = the top line shows the expression with = "
-        "while the result is big below.\n"
+        "- Key sound (louder click) and stronger vibration with Settings toggles (persisted).\n"
+        "- Display: expression BIG on the first line, realtime result "
+        "small below it; after = the result shows BIG on the first "
+        "line with the expression small below, in a taller display box.\n"
         "- Pressing a second operator replaces the first (no invalid double "
         "operators); minus after multiply/divide/power still goes negative.\n"
         "- Smoothness fix: no backdrop blur, no infinite background animation, "

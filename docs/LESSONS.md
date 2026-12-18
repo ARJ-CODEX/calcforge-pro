@@ -155,3 +155,16 @@
   this again: 1.0.8 (result big) was explicitly rejected by the user.
 
 - Display 1.0.10 (2026-12-17): expression BIG first line, realtime result SMALL below it (64×4 / 256); after = result big, expression= small above. Do not flip again.
+
+- Display 1.0.11 (2026-12-17, user screenshot after =): after = NOTHING
+  moves. Expression stays BIG line 1 with = appended, result stays
+  SMALL below where the realtime result was. Never send the
+  expression to the small top line. Copy must read the small result
+  line after =, not the big expression. Key sound peak 0.38 and
+  vibration 18/28/55ms (8ms/0.22 was too quiet/weak). Equals must not
+  block on localStorage history save or forced-reflow pop.
+
+- Animated SVG themes 1.0.12 (Pro only): generated inline SVG, transform/opacity only, no blur/backdrop-filter, pause on hidden, reduced-motion + Animations toggle respected; frame-profile before release. Lite unchanged.
+- Animated SVG themes 1.0.13: girly (hearts/stars/bows/rose), Christmas tree/snow, Santa, original Dark Bat silhouette (no copyrighted logo/name) and original anime sky; same transform/opacity, hidden-pause, reduced-motion rules. Only themes changed.
+
+- Display 1.0.14 (2026-12-18, user): after = result BIG first line, expression SMALL below (30 over 6x5); taller display box. Supersedes 1.0.11 after-= model. Before = unchanged.

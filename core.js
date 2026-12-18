@@ -176,10 +176,10 @@
   }
 
 
-  /* Display model (1.0.10, user screenshot):
-     expression BIG on the first line ("64*4"); realtime result SMALL
-     on the line BELOW it ("256"), never big before =. After =, small
-     "expression =" above and the result big. */
+  /* Display model (1.0.11, user): expression BIG on the first line
+     ("64*4"); realtime result SMALL below it ("256"). After = the
+     positions do NOT change: "64*4 =" stays big, "256" stays small
+     below. The expression must never jump to the small top line. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
@@ -201,18 +201,18 @@
     const nums = expr.match(/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|pi|tau|(?<![a-z])e(?![a-z])/g);
     let entry = nums && nums.length ? nums[nums.length - 1] : "0";
     if (/^-\d/.test(expr) && nums && nums.length === 1) entry = "-" + entry;
-    let preview = "";
+    let preview = "", value = NaN;
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
-      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+      try { value = evaluate(valid, opts); preview = "= " + formatNumber(value); } catch (e) { preview = ""; }
     }
     /* Realtime result, SMALL below the big expression. A trailing
        operator still previews the completed part ("5+" -> main "5+"). */
     if (!preview && valid && valid !== expr) {
-      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+      try { value = evaluate(valid, opts); preview = "= " + formatNumber(value); } catch (e) { preview = ""; }
     }
     const main = expr;
     const top = preview;
-    return { entry, preview, top, main, validExpr: valid };
+    return { entry, preview, top, main, validExpr: valid, value };
   }
 
   function formatNumber(n, precision) {
@@ -328,7 +328,23 @@
     { id: "void", name: "Void Runner", bg: "#0d0618", panel: "rgba(30,14,52,.74)", key: "rgba(46,24,78,.88)", text: "#f1eaff", accent: "#9d4dff", accent2: "#00f5d4", glow: "rgba(157,77,255,.5)" },
     { id: "plasma", name: "Plasma Strike", bg: "#14061c", panel: "rgba(44,12,58,.74)", key: "rgba(66,20,86,.88)", text: "#ffeaff", accent: "#ff3df2", accent2: "#3d8bff", glow: "rgba(255,61,242,.5)" },
     { id: "dragon", name: "Dragon Ember", bg: "#160806", panel: "rgba(52,20,10,.74)", key: "rgba(78,32,16,.88)", text: "#fff0e0", accent: "#ff7a1a", accent2: "#ffd23d", glow: "rgba(255,122,26,.5)" },
-    { id: "frostbyte", name: "Frostbyte Arena", bg: "#04141c", panel: "rgba(10,38,52,.76)", key: "rgba(16,56,76,.9)", text: "#e6fbff", accent: "#4dd8ff", accent2: "#7dffcb", glow: "rgba(77,216,255,.5)" }
+    { id: "frostbyte", name: "Frostbyte Arena", bg: "#04141c", panel: "rgba(10,38,52,.76)", key: "rgba(16,56,76,.9)", text: "#e6fbff", accent: "#4dd8ff", accent2: "#7dffcb", glow: "rgba(77,216,255,.5)" },
+    /* 1.0.12 animated SVG themes (Pro only): generated vector art,
+       transform/opacity motion only, no blur filters. */
+    { id: "svg-aurora", name: "Aurora SVG Flow", art: "aurora", bg: "#03131c", panel: "rgba(8,34,44,.72)", key: "rgba(14,52,66,.86)", text: "#e8fbff", accent: "#2ee6a8", accent2: "#7a5cff", glow: "rgba(46,230,168,.5)" },
+    { id: "svg-vortex", name: "Ember SVG Vortex", art: "vortex", bg: "#160806", panel: "rgba(52,20,10,.72)", key: "rgba(78,32,16,.86)", text: "#fff0e0", accent: "#ff7a1a", accent2: "#e0202e", glow: "rgba(255,122,26,.5)" },
+    { id: "svg-orbit", name: "Frost SVG Orbit", art: "orbit", bg: "#04141c", panel: "rgba(10,38,52,.74)", key: "rgba(16,56,76,.88)", text: "#e6fbff", accent: "#4dd8ff", accent2: "#ffffff", glow: "rgba(77,216,255,.5)" },
+    { id: "svg-ribbons", name: "Plasma SVG Ribbons", art: "ribbons", bg: "#12061e", panel: "rgba(40,14,62,.72)", key: "rgba(60,22,90,.86)", text: "#ffeaff", accent: "#ff3df2", accent2: "#3d8bff", glow: "rgba(255,61,242,.5)" },
+    /* 1.0.13 animated SVG themes (Pro only): original vector art. */
+    { id: "svg-blossom", name: "Blossom Hearts SVG", art: "blossom", bg: "#2a0a1c", panel: "rgba(74,18,48,.72)", key: "rgba(104,28,68,.86)", text: "#ffeef6", accent: "#ff7ab8", accent2: "#ffb3d9", glow: "rgba(255,122,184,.5)" },
+    { id: "svg-lavender", name: "Lavender Stars SVG", art: "lavender", bg: "#1c1033", panel: "rgba(52,34,92,.72)", key: "rgba(76,52,128,.86)", text: "#f3edff", accent: "#b79cff", accent2: "#ff9ed2", glow: "rgba(183,156,255,.5)" },
+    { id: "svg-bows", name: "Ribbon Bows SVG", art: "bows", bg: "#2b0f22", panel: "rgba(80,24,58,.72)", key: "rgba(112,36,80,.86)", text: "#fff0f7", accent: "#ff5fa2", accent2: "#c9a7ff", glow: "rgba(255,95,162,.5)" },
+    { id: "svg-rose", name: "Rose Sparkle SVG", art: "rose", bg: "#260812", panel: "rgba(72,16,36,.72)", key: "rgba(102,26,52,.86)", text: "#ffeef2", accent: "#ff4d7e", accent2: "#ffd166", glow: "rgba(255,77,126,.5)" },
+    { id: "svg-xmastree", name: "Christmas Tree SVG", art: "xmastree", bg: "#041a10", panel: "rgba(10,52,34,.74)", key: "rgba(16,74,48,.88)", text: "#eafff2", accent: "#2ee66b", accent2: "#ff4757", glow: "rgba(46,230,107,.45)" },
+    { id: "svg-xmassnow", name: "Christmas Snow SVG", art: "xmassnow", bg: "#0a1a2e", panel: "rgba(18,44,72,.74)", key: "rgba(26,62,98,.88)", text: "#eef7ff", accent: "#aee2ff", accent2: "#ffcf5c", glow: "rgba(174,226,255,.5)" },
+    { id: "svg-santa", name: "Santa SVG", art: "santa", bg: "#22060a", panel: "rgba(72,14,22,.74)", key: "rgba(102,22,32,.88)", text: "#fff2f2", accent: "#ff4757", accent2: "#ffd166", glow: "rgba(255,71,87,.5)" },
+    { id: "svg-darkbat", name: "Dark Bat SVG", art: "darkbat", bg: "#05060a", panel: "rgba(16,18,30,.78)", key: "rgba(28,32,50,.9)", text: "#e8ecff", accent: "#ffd23d", accent2: "#5a6cff", glow: "rgba(255,210,61,.45)" },
+    { id: "svg-anime", name: "Anime Sky SVG", art: "anime", bg: "#101a3d", panel: "rgba(30,42,96,.72)", key: "rgba(44,60,130,.86)", text: "#eef3ff", accent: "#ff8fc7", accent2: "#6ee7ff", glow: "rgba(255,143,199,.5)" }
   ];
 
   global.CalcCore = { evaluate, displayState, formatNumber, plainNumber, normalizeDigits,

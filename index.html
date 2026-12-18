@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0a0a0c">
-<meta name="description" content="CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J.">
+<meta name="description" content="CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J.">
 <title>CalcForge Pro by A.R.J</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -17,6 +17,107 @@
 <div class="aurora" aria-hidden="true"></div>
 <div class="orb a" aria-hidden="true"></div>
 <div class="orb b" aria-hidden="true"></div>
+<svg class="theme-art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="art-a" x1="0" y1="0" x2="1" y2="1"><stop class="stop-a" offset="0"/><stop class="stop-b" offset="1"/></linearGradient>
+    <linearGradient id="art-b" x1="1" y1="0" x2="0" y2="1"><stop class="stop-b" offset="0"/><stop class="stop-a" offset="1"/></linearGradient>
+  </defs>
+  <g class="art aurora-art">
+    <path class="wave w1" d="M-40 180 C70 90 150 260 250 170 S390 90 450 180 L450 330 C340 250 250 390 140 300 S-10 250 -40 330 Z"/>
+    <path class="wave w2" d="M-40 430 C80 340 170 510 270 420 S390 340 450 430 L450 580 C330 500 240 640 130 550 S-10 500 -40 580 Z"/>
+    <circle class="spark s1" cx="70" cy="120" r="5"/><circle class="spark s2" cx="330" cy="250" r="4"/><circle class="spark s3" cx="210" cy="650" r="6"/>
+  </g>
+  <g class="art vortex-art">
+    <g class="spin slow"><path class="arc a1" d="M200 110 A290 290 0 1 1 90 560"/><path class="arc a2" d="M200 190 A210 210 0 1 0 330 500"/></g>
+    <g class="spin rev"><path class="arc a3" d="M200 270 A130 130 0 1 1 120 460"/><circle class="spark s1" cx="200" cy="400" r="16"/></g>
+    <circle class="spark s2" cx="70" cy="150" r="6"/><circle class="spark s3" cx="340" cy="660" r="7"/>
+  </g>
+  <g class="art orbit-art">
+    <g class="orbit o1"><ellipse cx="200" cy="400" rx="250" ry="105"/><circle class="planet" cx="450" cy="400" r="13"/></g>
+    <g class="orbit o2"><ellipse cx="200" cy="400" rx="190" ry="250"/><circle class="planet alt" cx="200" cy="150" r="10"/></g>
+    <circle class="core" cx="200" cy="400" r="34"/><circle class="spark s1" cx="60" cy="120" r="4"/><circle class="spark s2" cx="350" cy="680" r="5"/>
+  </g>
+  <g class="art ribbons-art">
+    <path class="ribbon r1" d="M-50 650 C90 520 130 760 250 610 S390 430 460 540"/>
+    <path class="ribbon r2" d="M-50 220 C100 340 170 110 280 250 S400 390 460 280"/>
+    <path class="ribbon r3" d="M-50 450 C110 360 210 560 330 430 S430 330 460 390"/>
+    <circle class="spark s1" cx="90" cy="560" r="6"/><circle class="spark s2" cx="320" cy="210" r="5"/>
+  </g>
+  <g class="art blossom-art">
+    <path class="heart h1" d="M80 150c-22-30-70-8-58 24 8 22 38 34 58 52 20-18 50-30 58-52 12-32-36-54-58-24z"/>
+    <path class="heart alt h2" d="M320 300c-16-22-52-6-43 18 6 16 28 25 43 38 15-13 37-22 43-38 9-24-27-40-43-18z"/>
+    <path class="heart h3" d="M120 560c-13-18-42-5-35 14 5 13 23 20 35 31 12-11 30-18 35-31 7-19-22-32-35-14z"/>
+    <path class="heart alt h4" d="M300 650c-18-24-56-7-46 19 6 17 30 27 46 41 16-14 40-24 46-41 10-26-28-43-46-19z"/>
+    <circle class="spark s1" cx="220" cy="120" r="5"/><circle class="spark s2" cx="60" cy="420" r="4"/><circle class="spark s3" cx="350" cy="520" r="5"/>
+  </g>
+  <g class="art lavender-art">
+    <path class="star st1" d="M90 120l10 26 28 2-22 18 7 27-23-15-23 15 7-27-22-18 28-2z"/>
+    <path class="star alt st2" d="M320 230l8 20 22 2-17 14 5 21-18-12-18 12 5-21-17-14 22-2z"/>
+    <path class="star st3" d="M140 470l12 30 32 3-25 20 8 31-27-17-27 17 8-31-25-20 32-3z"/>
+    <path class="star alt st4" d="M310 620l9 23 25 2-19 16 6 24-21-14-21 14 6-24-19-16 25-2z"/>
+    <circle class="spark s1" cx="230" cy="360" r="5"/><circle class="spark s2" cx="60" cy="680" r="4"/>
+  </g>
+  <g class="art bows-art">
+    <g class="bow bw1"><path class="bowwing" d="M110 170c-44-34-84-6-70 26 12 28 48 22 70 2z"/><path class="bowwing alt" d="M110 170c44-34 84-6 70 26-12 28-48 22-70 2z"/><circle class="bowknot" cx="110" cy="188" r="13"/><path class="bowtail" d="M100 198l-16 44 20-8 8 14 6-44z"/><path class="bowtail alt" d="M120 198l16 44-20-8-8 14-6-44z"/></g>
+    <g class="bow bw2"><path class="bowwing" d="M300 430c-38-29-72-5-60 22 10 24 41 19 60 2z"/><path class="bowwing alt" d="M300 430c38-29 72-5 60 22-10 24-41 19-60 2z"/><circle class="bowknot" cx="300" cy="445" r="11"/></g>
+    <g class="bow bw3"><path class="bowwing alt" d="M120 660c-32-25-61-4-51 19 9 20 35 16 51 1z"/><path class="bowwing" d="M120 660c32-25 61-4 51 19-9 20-35 16-51 1z"/><circle class="bowknot" cx="120" cy="673" r="9"/></g>
+    <circle class="spark s1" cx="330" cy="140" r="5"/><circle class="spark s2" cx="230" cy="600" r="4"/>
+  </g>
+  <g class="art rose-art">
+    <g class="roseflower rf1"><circle class="petal" cx="100" cy="150" r="26"/><circle class="petal alt" cx="132" cy="172" r="24"/><circle class="petal" cx="100" cy="196" r="24"/><circle class="petal alt" cx="68" cy="172" r="24"/><circle class="rosecore" cx="100" cy="173" r="15"/></g>
+    <g class="roseflower rf2"><circle class="petal alt" cx="310" cy="500" r="21"/><circle class="petal" cx="336" cy="518" r="19"/><circle class="petal alt" cx="310" cy="538" r="19"/><circle class="petal" cx="284" cy="518" r="19"/><circle class="rosecore" cx="310" cy="519" r="12"/></g>
+    <path class="star st1" d="M300 140l7 18 19 2-15 12 5 18-16-10-16 10 5-18-15-12 19-2z"/>
+    <path class="heart h3" d="M130 640c-13-18-42-5-35 14 5 13 23 20 35 31 12-11 30-18 35-31 7-19-22-32-35-14z"/>
+    <circle class="spark s1" cx="220" cy="330" r="5"/><circle class="spark s2" cx="70" cy="420" r="4"/>
+  </g>
+  <g class="art xmastree-art">
+    <path class="tree" d="M200 90l58 96h-34l52 84h-38l58 92H104l58-92h-38l52-84h-34z"/>
+    <rect class="trunk" x="186" y="362" width="28" height="42" rx="5"/>
+    <path class="treestar" d="M200 38l8 20 21 2-16 13 5 21-18-12-18 12 5-21-16-13 21-2z"/>
+    <circle class="bauble b1" cx="176" cy="170" r="10"/><circle class="bauble alt b2" cx="228" cy="210" r="9"/><circle class="bauble b3" cx="168" cy="272" r="10"/><circle class="bauble alt b4" cx="238" cy="312" r="9"/><circle class="bauble b5" cx="200" cy="240" r="8"/>
+    <circle class="snow sn1" cx="60" cy="120" r="5"/><circle class="snow sn2" cx="340" cy="160" r="6"/><circle class="snow sn3" cx="90" cy="520" r="5"/><circle class="snow sn4" cx="320" cy="580" r="6"/><circle class="snow sn5" cx="200" cy="660" r="5"/>
+  </g>
+  <g class="art xmassnow-art">
+    <path class="garland" d="M-10 110C90 190 170 60 270 130S380 190 420 120"/>
+    <path class="garland alt" d="M-10 650C90 730 170 600 270 670S380 730 420 660"/>
+    <circle class="bulb b1" cx="70" cy="142" r="10"/><circle class="bulb alt b2" cx="160" cy="108" r="9"/><circle class="bulb b3" cx="255" cy="128" r="10"/><circle class="bulb alt b4" cx="345" cy="152" r="9"/>
+    <g class="flake fl1"><path d="M100 300v84M64 321l72 42M136 321l-72 42"/></g>
+    <g class="flake alt fl2"><path d="M310 430v64M282 446l56 32M338 446l-56 32"/></g>
+    <g class="flake fl3"><path d="M130 560v52M108 573l44 26M152 573l-44 26"/></g>
+    <circle class="snow sn1" cx="230" cy="250" r="5"/><circle class="snow sn2" cx="60" cy="470" r="6"/><circle class="snow sn3" cx="350" cy="300" r="5"/>
+  </g>
+  <g class="art santa-art">
+    <circle class="santaface" cx="200" cy="300" r="86"/>
+    <path class="beard" d="M124 320c6 96 40 150 76 178 36-28 70-82 76-178-24 30-50 42-76 42s-52-12-76-42z"/>
+    <path class="hat" d="M118 272c10-84 62-128 118-122 44 5 72 38 78 84-62-26-134-22-196 38z"/>
+    <rect class="hatbrim" x="112" y="258" width="196" height="34" rx="17"/>
+    <circle class="pompom" cx="316" cy="238" r="24"/>
+    <circle class="eye" cx="168" cy="316" r="8"/><circle class="eye" cx="232" cy="316" r="8"/>
+    <circle class="nose" cx="200" cy="344" r="13"/>
+    <circle class="cheek" cx="146" cy="344" r="14"/><circle class="cheek" cx="254" cy="344" r="14"/>
+    <circle class="snow sn1" cx="55" cy="130" r="6"/><circle class="snow sn2" cx="345" cy="120" r="5"/><circle class="snow sn3" cx="70" cy="620" r="5"/><circle class="snow sn4" cx="330" cy="640" r="6"/>
+  </g>
+  <g class="art darkbat-art">
+    <circle class="moon" cx="300" cy="150" r="58"/>
+    <path class="batwing" d="M200 330c-34-58-104-84-168-62 22 10 30 28 28 50 18-16 38-18 54-6-4 22 6 40 24 50 14-22 36-34 62-32 26-2 48 10 62 32 18-10 28-28 24-50 16-12 36-10 54 6-2-22 6-40 28-50-64-22-134 4-168 62z"/>
+    <path class="batears" d="M178 322l-8-34 26 20c3-2 5-2 8 0l26-20-8 34c-14-8-30-8-44 0z"/>
+    <circle class="bateye" cx="186" cy="338" r="5"/><circle class="bateye" cx="214" cy="338" r="5"/>
+    <path class="skyline" d="M0 800V640h42v-44h34v60h38V596h30l8-30 8 30h30v74h40V612h34v48h38V600h36v66h62v134z"/>
+    <circle class="window wn1" cx="60" cy="690" r="4"/><circle class="window wn2" cx="150" cy="660" r="4"/><circle class="window wn3" cx="250" cy="690" r="4"/><circle class="window wn4" cx="330" cy="660" r="4"/>
+    <circle class="spark s1" cx="70" cy="140" r="4"/><circle class="spark s2" cx="150" cy="90" r="3"/>
+  </g>
+  <g class="art anime-art">
+    <circle class="animesun" cx="200" cy="240" r="74"/>
+    <path class="speedline sl1" d="M-10 120h150M-10 180h110M260 110h150M290 180h120"/>
+    <path class="speedline alt sl2" d="M-10 560h140M270 540h140M-10 620h100M300 620h110"/>
+    <g class="cloud cl1"><ellipse cx="100" cy="430" rx="66" ry="28"/><ellipse cx="140" cy="414" rx="46" ry="24"/></g>
+    <g class="cloud alt cl2"><ellipse cx="310" cy="380" rx="58" ry="25"/><ellipse cx="276" cy="366" rx="40" ry="21"/></g>
+    <path class="star st1" d="M80 110l7 18 19 2-15 12 5 18-16-10-16 10 5-18-15-12 19-2z"/>
+    <path class="star alt st2" d="M330 640l8 20 22 2-17 14 5 21-18-12-18 12 5-21-17-14 22-2z"/>
+    <path class="petalfall pf1" d="M150 640c18-6 30 6 28 20-16 6-30-4-28-20z"/>
+    <path class="petalfall alt pf2" d="M260 690c16-5 27 5 25 18-14 5-27-3-25-18z"/>
+  </g>
+</svg>
 <main class="app">
   <header>
     <button type="button" class="iconbtn" id="btn-menu" aria-label="Open menu">☰</button>
@@ -63,7 +164,7 @@
   <h2>CalcForge Pro</h2>
   <div class="sub">FORGE family · by A.R.J · fully offline</div>
   <button type="button" class="navitem" data-open="sheet-history">History</button>
-  <button type="button" class="navitem" data-open="sheet-themes">Themes (16)</button>
+  <button type="button" class="navitem" data-open="sheet-themes">Themes (29)</button>
   <button type="button" class="navitem" data-open="sheet-settings">Settings</button>
   <button type="button" class="navitem" data-open="sheet-guide">User guide</button>
   <p class="muted">No accounts, no tracking, no advertisements, no network access.

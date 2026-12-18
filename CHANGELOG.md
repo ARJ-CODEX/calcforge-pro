@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.0.15 — 2026-12-18
+
+- In-app guide fix: the User guide sheet now actually renders the guide text. Previously the sheet opened empty because nothing populated `#guide-body`; `buildGuide()` now renders the guide at startup using text nodes only.
+- Scroll fix: the guide/history sheet now opens at the top instead of the bottom. Opening a sheet resets its scroll position and focuses Close with `preventScroll`.
+
+## 1.0.14 — 2026-12-18
+
+- After =, the result shows BIG on the first line with the expression
+  SMALL on the line below it (for example 30 over 6×5). Before =, the
+  expression stays big with the realtime result small below, unchanged.
+- Taller display box. Nothing else changed.
+
+## 1.0.13 — 2026-12-17
+
+- Nine new animated SVG themes (Pro only, 29 total, thirteen animated):
+  Blossom Hearts, Lavender Stars, Ribbon Bows, Rose Sparkle, Christmas Tree, Christmas Snow, Santa, Dark Bat and Anime Sky. Original vector artwork (hearts, stars, bows, roses,
+  Christmas tree/snow, Santa, a dark bat silhouette and an anime sky);
+  transform/opacity motion only, no blur filters; pauses when hidden
+  and respects Animations/reduced-motion.
+- Display model unchanged from 1.0.11. Nothing else changed.
+
+## 1.0.12 — 2026-12-17
+
+- Four animated SVG themes (Pro only, 20 total): Aurora SVG Flow,
+  Ember SVG Vortex, Frost SVG Orbit and Plasma SVG Ribbons.
+  Generated vector artwork, transform/opacity motion only, no blur
+  filters; pauses when hidden and respects Animations/reduced-motion.
+- Display model unchanged from 1.0.11.
+
+## 1.0.11 — 2026-12-17
+
+- After = nothing moves: the expression stays BIG on the first line
+  (with = added) and the result stays SMALL below it, exactly where
+  the realtime result was. The expression no longer jumps to the
+  small top line.
+- Louder key click and stronger vibration (18ms key / 28ms = /
+  55ms error), both still toggleable in Settings.
+- Smoother: equals reuses the realtime evaluation, history saving is
+  deferred off the tap path (flushed on hide), no forced reflow for
+  the pop animation, cheaper display/background paint.
+
 ## 1.0.10 — 2026-12-17
 
 - Display order per user screenshot: expression big on the first line, realtime result small on the line below it. After =, result big with expression above.
@@ -144,3 +185,5 @@ Official downloads: https://github.com/ARJ-CODEX/calcforge-pro/releases
 - First Android release of CalcForge Pro by A.R.J.
 - 10 animated glass themes, hamburger menu, history, settings, in-app guide.
 - Scientific mode, unit converter, programmer mode and graph.
+
+- 1.0.13: Linux desktop builds added (Electron AppImage + deb, unsigned); Android unchanged.

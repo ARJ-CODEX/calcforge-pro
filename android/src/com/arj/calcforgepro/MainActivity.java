@@ -16,6 +16,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -90,9 +91,37 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
+        /* No extra background work: bundled assets only, so safe
+           browsing, geolocation, WebSQL, form-data saving, HTTP cache
+           and multiple windows are all off. The WebView renderer is
+           bound to this activity and waived when not visible, so the
+           system may reclaim it in the background. */
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setGeolocationEnabled(false);
+        s.setSupportMultipleWindows(false);
+        s.setDatabaseEnabled(false);
+        s.setSaveFormData(false);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
+        }
         web.addJavascriptInterface(new ArjNative(), "ArjNative");
         web.setWebViewClient(new WebViewClient() {
+            /* Renderer death must not kill the app silently: drop the dead
+               WebView and recreate the activity. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                if (web != null) {
+                    ViewGroup parent = (ViewGroup) web.getParent();
+                    if (parent != null) parent.removeView(web);
+                    web.destroy();
+                    web = null;
+                }
+                recreate();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.getUrl() == null) return true;
                 String u = r.getUrl().toString();
                 return !u.startsWith("file:///android_asset/");
             }
@@ -100,8 +129,10 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb,
                                                        FileChooserParams p) {
+                // No file input in this app: cancel the request exactly once.
+                fileCb = cb;
                 closeFileCb(null);
-                return false;
+                return true;
             }
         });
         setContentView(web);
@@ -132,17 +163,18 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        if (web != null) web.onPause();
+        if (web != null) { web.onPause(); web.pauseTimers(); }
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        if (web != null) { web.resumeTimers(); web.onResume(); }
     }
 
     @Override protected void onDestroy() {
         closeFileCb(null);
+        backPending = false;
         if (backCb != null && Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCb);
             backCb = null;
@@ -151,6 +183,7 @@ public class MainActivity extends Activity {
             ViewGroup parent = (ViewGroup) web.getParent();
             if (parent != null) parent.removeView(web);
             web.stopLoading();
+            web.removeJavascriptInterface("ArjNative");
             web.setWebViewClient(null);
             web.setWebChromeClient(null);
             web.clearHistory();

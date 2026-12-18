@@ -1,16 +1,15 @@
 {
   "author": "A.R.J",
-  "description": "CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J.",
+  "description": "CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with animated SVG themes, by A.R.J.",
+  "desktopName": "CalcForgePro",
   "homepage": "https://github.com/ARJ-CODEX/calcforge-pro",
   "license": "SEE LICENSE IN LICENSE",
+  "main": "main.js",
   "name": "calcforge-pro",
   "private": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/ARJ-CODEX/calcforge-pro.git"
   },
-  "scripts": {
-    "test": "node --test \"tests/*.test.mjs\""
-  },
-  "version": "1.0.10"
+  "version": "1.0.15"
 }

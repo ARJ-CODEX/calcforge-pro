@@ -1,9 +1,8 @@
 # CalcForge Pro
 
-CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J.
+CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J.
 
-- 16 glass themes including Gaming Neon, Cyber Red and Arctic Glass,
-  with adjustable panel transparency and a static aurora background.
+- 29 themes including thirteen animated SVG themes (Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons, Blossom Hearts, Lavender Stars, Ribbon Bows, Rose Sparkle, Christmas Tree, Christmas Snow, Santa, Dark Bat and Anime Sky); original vector artwork, transform/opacity motion only.
 - Smooth hamburger menu, history, settings and a complete in-app guide.
 - Safe expression parser: no eval, no network permission, fully offline.
 - English interface and numerals on every device locale.
@@ -12,11 +11,11 @@ CalcForge Pro for Android: scientific calculator, unit converter, programmer mod
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.10 (2026-12-17)
+**Current version:** 1.0.15 (2026-12-18)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.10`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.15`)
 
-Version 1.0.10 is a native Android release by A.R.J. Download `CalcForge-Pro-1.0.10-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.15 is a native Android release by A.R.J. Download `CalcForge-Pro-1.0.15-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
@@ -42,3 +41,5 @@ GitHub profile as a development contributor. A.R.J remains the owner.
 No credit is added without verification and explicit consent.
 
 Publisher: A.R.J · https://github.com/ARJ-CODEX/calcforge-pro
+
+Linux: AppImage and .deb (x64, unsigned) are in the GitHub Release alongside the Android APK.

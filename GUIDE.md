@@ -1,15 +1,16 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.10 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.10`)
+**Current version:** 1.0.15 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.15`)
 
-CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 16 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
+CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Getting started
 Tap numbers and operators. The big display shows the
 expression you are typing; the small gray line below it shows the
 realtime result (for example 25) before you press =.
-Tap = to finish: the top line shows the expression with =, the big display
-shows the result, and the calculation is saved to History.
+Tap = to finish: the result shows big on the first line
+with the expression small on the line below it, and the calculation
+is saved to History.
 Tap the copy button to copy the result. Backspace deletes the last number,
 operator or function name. C clears everything.
 
@@ -18,11 +19,10 @@ The hamburger menu (top left) opens History, Themes, Settings and this guide.
 Swipe right starting a little in from the left edge to open it (the very edge is Android's Back gesture). Escape or tapping outside closes panels.
 
 ## Themes and transparency
-Sixteen themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
+Twenty-nine themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
 Royal Gold, Midnight Blue, Emerald Arena, Sunset Drive, Arctic Glass,
 Candy Pop, Mono Carbon and six gaming themes — RGB Arena, Toxic Reactor,
-Void Runner, Plasma Strike, Dragon Ember and Frostbyte Arena. Panels use real transparency over a static aurora background
-with glass orbs; motion is transform/opacity only so key presses stay smooth. In Settings you can
+Void Runner, Plasma Strike, Dragon Ember and Frostbyte Arena, plus thirteen animated SVG themes — Aurora SVG Flow, Ember SVG Vortex, Frost SVG Orbit, Plasma SVG Ribbons, Blossom Hearts, Lavender Stars, Ribbon Bows, Rose Sparkle, Christmas Tree, Christmas Snow, Santa, Dark Bat and Anime Sky (all original artwork). Panels use real transparency over the theme artwork; SVG motion is transform/opacity only, pauses when hidden, and key presses stay smooth. In Settings you can
 adjust panel transparency, turn animations off, and turn key
 sound and vibration on or off. The app also respects
 the system reduced-motion setting.
