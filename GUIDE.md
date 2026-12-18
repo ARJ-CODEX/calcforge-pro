@@ -1,6 +1,6 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.15 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.15`)
+**Current version:** 1.0.16 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.16`)
 
 CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
