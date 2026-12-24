@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.17 — 2026-12-24
+
+- History is safe across tabs/windows: entries merge instead of overwriting
+  each other, and clearing history in one place cannot be undone by a stale
+  tab. Clearing now takes two taps so it cannot happen by accident.
+- Storage-full handling is honest: history is kept in memory, a shorter copy
+  is saved when possible, and the app says so instead of silently trimming.
+- Copy now copies the result at full precision (the display still shows at
+  most 3 decimal places). Reusing a history entry starts a fresh value;
+  typing an operator chains from it.
+- Clearer errors for log/ln of zero or negative numbers, square roots of
+  negative numbers and asin/acos outside their range.
+- Small-screen keys keep a readable minimum size and the keypad scrolls
+  instead of squeezing. Linux desktop navigation is locked to the bundled
+  app page, with external links limited to the official repository.
+
 ## 1.0.16 — 2026-12-19
 
 - Results display at most 3 decimal places (rounded, trailing zeros trimmed); full internal precision is kept for chaining.

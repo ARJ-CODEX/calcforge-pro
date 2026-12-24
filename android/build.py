@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.16"
+VERSION = "1.0.17"
 PKG = "com.arj.calcforgepro"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -57,6 +57,8 @@ def main():
         src = APP / name
         assert src.exists(), src
         shutil.copy2(src, stage / name)
+        # Staged assets must be byte-identical to source (no stale pack).
+        assert sha256(stage / name) == sha256(src), name
     assert (stage / "index.html").exists()
 
     run([BT / "aapt2", "compile", "--dir", APP / "android" / "res",
@@ -110,7 +112,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10016", VERSION), pkg_info
+    assert pkg_info == (PKG, "10017", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -121,12 +123,12 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Pro 1.0.15 for Android\n\n"
+        f"# CalcForge Pro {VERSION} for Android and Linux\n\n"
         "A scientific calculator, converter and graph plotter by A.R.J.\n\n"
         "- Scientific functions, DEG/RAD, memory, unit converter, programmer bases and graph.\n"
-        "- 20 themes including Gaming Neon, Cyber Red and Arctic Glass, "
-        "with adjustable panel transparency. Four animated SVG themes "
-        "(Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons) use "
+        "- 29 themes including Gaming Neon, Cyber Red and Arctic Glass, "
+        "with adjustable panel transparency. Thirteen animated SVG themes "
+        "(Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons and more) use "
         "transform/opacity motion only and pause when hidden.\n"
         "- Smooth hamburger menu, history, settings and complete in-app guide.\n"
         "- Safe expression parser with no eval; no network permission; fully offline.\n"
@@ -153,11 +155,24 @@ def main():
         "Back dialog keyboard block, Enter-after-tap, converter/graph "
         "honesty, preview for unclosed parentheses, angle-toggle and "
         "copy fallback.\n"
-        "- Signed with the A.R.J Android release key. Android only.\n")
+        "- 1.0.17: history merges safely across tabs/windows and a clear "
+        "cannot be resurrected by a stale tab; two-tap history clear; "
+        "honest storage-full handling; full-precision copy; history reuse "
+        "starts fresh while operators chain; clearer domain errors; "
+        "readable minimum key size with scrolling on short screens; "
+        "Linux navigation locked to the bundled page.\n"
+        "- Signed with the A.R.J Android release key. Android APK plus "
+        "Linux AppImage and .deb (unsigned). No Web or PWA release.\n")
+    # SHA256SUMS covers every current-version release asset present,
+    # so an Android rebuild never drops the Linux checksums.
+    asset_names = [dest.name,
+                   f"CalcForge-Pro-{VERSION}-linux-amd64.deb",
+                   f"CalcForge-Pro-{VERSION}-linux-x86_64.AppImage",
+                   "RELEASE_NOTES.md"]
     sums = out_dir / "SHA256SUMS"
     sums.write_text("".join(
         f"{sha256(out_dir / name)}  {name}\n"
-        for name in (dest.name, "RELEASE_NOTES.md")))
+        for name in asset_names if (out_dir / name).exists()))
     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out_dir,
                    check=True, capture_output=True, text=True)
     print(f"OK {dest} bytes={dest.stat().st_size} sha256={sha256(dest)} "

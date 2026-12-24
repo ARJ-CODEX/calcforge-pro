@@ -16,7 +16,11 @@
     "favicon.ico",
     "LICENSE",
     "GUIDE.md",
-    "package.json"
+    "package.json",
+    "manifest.webmanifest",
+    "icon-maskable-512.png",
+    "apple-touch-icon.png",
+    "icon.svg"
   ],
   "linux": {
     "target": [
@@ -25,10 +29,33 @@
     ],
     "category": "Utility",
     "icon": "icon-512.png",
-    "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>"
+    "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
+    "description": "CalcForge Pro by A.R.J: Scientific calculator, unit converter, programmer mode and graph plotter with animated SVG themes. https://github.com/ARJ-CODEX/calcforge-pro",
+    "synopsis": "Scientific calculator by A.R.J.",
+    "desktop": {
+      "entry": {
+        "Categories": "Utility;Calculator;",
+        "Comment": "Scientific calculator by A.R.J",
+        "Keywords": "calculator;math;converter;graph;",
+        "Name": "CalcForge Pro",
+        "StartupWMClass": "CalcForgePro"
+      }
+    }
   },
   "deb": {
-    "artifactName": "CalcForge-Pro-${version}-linux-amd64.deb"
+    "artifactName": "CalcForge-Pro-${version}-linux-amd64.deb",
+    "depends": [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libdrm2",
+      "libgbm1",
+      "libasound2"
+    ]
   },
   "appImage": {
     "artifactName": "CalcForge-Pro-${version}-linux-x86_64.AppImage"

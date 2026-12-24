@@ -1,17 +1,18 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.16 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.16`)
+**Current version:** 1.0.17 (2026-12-24) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.17`)
 
-CalcForge Pro for Android: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
+CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Getting started
 Tap numbers and operators. The big display shows the
-expression you are typing; the small gray line below it shows the
+expression you are typing; the small line below it shows the
 realtime result (for example 25) before you press =.
 Tap = to finish: the result shows big on the first line
 with the expression small on the line below it, and the calculation
 is saved to History.
-Tap the copy button to copy the result. Backspace deletes the last number,
+Tap the copy button to copy the result at full precision
+(the display shows at most 3 decimal places). Backspace deletes the last digit,
 operator or function name. C clears everything.
 
 ## Menu
@@ -29,7 +30,8 @@ the system reduced-motion setting.
 
 ## History
 The last 200 calculations are kept on this device only. Tap an entry to
-reuse its result. Clear history from the History panel. Nothing is uploaded:
+reuse its result. Clear history from the History panel (tap Clear history
+twice to confirm; clearing cannot be undone). Nothing is uploaded:
 the app has no network permission and works fully offline.
 
 ## Scientific mode (Pro)
@@ -82,7 +84,8 @@ Pressing Android Back on the main screen asks Stay or Exit before CalcForge Pro 
 unsaved edits, Back asks Discard or Keep editing instead of losing them.
 
 ## Platform notes
-Android only, signed with the A.R.J Android release key. No Web or PWA release.
+Android (signed with the A.R.J Android release key) and Linux
+(AppImage and .deb, unsigned). No Web or PWA release.
 
 ## Support and Pro
 CalcForge Pro is part of the FORGE family by A.R.J. A paid Pro path and sponsor

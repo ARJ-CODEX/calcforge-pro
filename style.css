@@ -94,6 +94,10 @@ input[type=range]{flex:1;accent-color:var(--accent);height:36px}
  .modebtn{min-height:40px;padding:7px 13px}.pad{gap:6px;margin-top:7px}
  .key{min-height:0;border-radius:15px;font-size:clamp(16px,4.8vw,21px)}
  .key.fn{font-size:clamp(13px,4vw,16px)}.key.eq{font-size:24px}}
+/* Short screens: scroll instead of shrinking keys below a 44px touch
+   target (scientific pad at the 340x560 desktop minimum was 35px). */
+@media (max-height:600px){.app{overflow-y:auto}.pad{flex:none;grid-auto-rows:minmax(44px,1fr)}
+ .panel{flex:none;min-height:240px}.key{min-height:44px}}
 /* Very short screens (landscape phones): scroll instead of clipping keys. */
 @media (max-height:500px){.app{overflow-y:auto}.pad{flex:none;grid-auto-rows:46px}
  .panel{flex:none;min-height:280px}.key{min-height:44px}}

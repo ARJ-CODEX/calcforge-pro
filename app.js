@@ -6,40 +6,116 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  let state = { theme: "forge", glass: 100, anim: true, sound: true, vibrate: true, angle: "deg", history: [], memory: 0 };
-  try {
-    const raw = localStorage.getItem(CFG.storage);
-    if (raw) {
+  let state = { theme: "forge", glass: 100, anim: true, sound: true, vibrate: true, angle: "deg", history: [], memory: 0, historyClearedAt: 0 };
+  /* Validate stored data (own load and other-tab writes alike):
+     corrupt or over-limit entries are dropped, never trusted. */
+  function parseStored(raw) {
+    try {
       const p = JSON.parse(raw);
-      if (p && typeof p === "object") {
-        if (C.THEMES.some(t => t.id === p.theme)) state.theme = p.theme;
-        if (Number.isFinite(p.glass)) state.glass = Math.min(100, Math.max(55, p.glass));
-        if (typeof p.anim === "boolean") state.anim = p.anim;
-        if (typeof p.sound === "boolean") state.sound = p.sound;
-        if (typeof p.vibrate === "boolean") state.vibrate = p.vibrate;
-        if (p.angle === "rad" || p.angle === "deg") state.angle = p.angle;
-        if (Number.isFinite(p.memory)) state.memory = p.memory;
-        if (Array.isArray(p.history)) state.history = p.history
-          .filter(h => h && typeof h.e === "string" && h.e.length >= 1 && h.e.length <= C.MAX_EXPR &&
-            typeof h.r === "string" && h.r.length >= 1 && h.r.length <= 64 &&
-            typeof h.v === "string" && /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(h.v))
-          .map(h => ({ e: h.e, r: h.r, v: h.v, t: Number.isFinite(h.t) ? h.t : 0 }))
-          .slice(0, 200);
-      }
-    }
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      const out = {};
+      if (C.THEMES.some(t => t.id === p.theme)) out.theme = p.theme;
+      if (Number.isFinite(p.glass)) out.glass = Math.min(100, Math.max(55, p.glass));
+      if (typeof p.anim === "boolean") out.anim = p.anim;
+      if (typeof p.sound === "boolean") out.sound = p.sound;
+      if (typeof p.vibrate === "boolean") out.vibrate = p.vibrate;
+      if (p.angle === "rad" || p.angle === "deg") out.angle = p.angle;
+      if (Number.isFinite(p.memory)) out.memory = p.memory;
+      /* Timestamps are clamped to now: a future t/clearedAt (corrupt
+         data or clock skew) must not make entries survive every
+         later clear, or block new entries from other tabs. */
+      if (Number.isFinite(p.historyClearedAt) && p.historyClearedAt >= 0)
+        out.historyClearedAt = Math.min(p.historyClearedAt, Date.now());
+      if (Array.isArray(p.history)) out.history = p.history
+        .filter(h => h && typeof h.e === "string" && h.e.length >= 1 && h.e.length <= C.MAX_EXPR &&
+          typeof h.r === "string" && h.r.length >= 1 && h.r.length <= 64 &&
+          typeof h.v === "string" && /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(h.v))
+        .map(h => ({ e: h.e, r: h.r, v: h.v,
+          t: Number.isFinite(h.t) ? Math.min(Math.max(h.t, 0), Date.now()) : 0 }))
+        .slice(0, 200);
+      return out;
+    } catch (e) { return null; }
+  }
+  try {
+    const loaded = parseStored(localStorage.getItem(CFG.storage));
+    if (loaded) Object.assign(state, loaded);
   } catch (e) { /* corrupted storage: start clean */ }
-  let saveTimer = null;
+  let saveTimer = null, saveWarned = false;
   function saveSoon() { // keep = off the storage path; flush on hide
     clearTimeout(saveTimer); saveTimer = setTimeout(save, 250);
   }
   function save() {
     clearTimeout(saveTimer); saveTimer = null;
-    try { localStorage.setItem(CFG.storage, JSON.stringify(state)); }
-    catch (e) {
-      state.history = state.history.slice(0, 40);
-      try { localStorage.setItem(CFG.storage, JSON.stringify(state)); } catch (e2) {}
+    /* Storage full: try progressively shorter history copies and only
+       commit the trim that actually saved. Never silently drop entries
+       in memory, and tell the user once per failure episode. */
+    for (const keep of [200, 100, 40, 10, 0]) {
+      try {
+        const copy = keep >= state.history.length ? state
+          : Object.assign({}, state, { history: state.history.slice(0, keep) });
+        localStorage.setItem(CFG.storage, JSON.stringify(copy));
+        if (copy !== state) {
+          state.history = copy.history;
+          toast("Storage full: older history was trimmed to save");
+        }
+        saveWarned = false;
+        return;
+      } catch (e) { /* try a shorter copy */ }
     }
+    if (!saveWarned) { saveWarned = true; toast("Storage full: changes could not be saved"); }
   }
+  /* Multi-tab: another tab/window writing the same key must not be
+     silently overwritten by this tab's next save. Merge histories
+     (a clear in either tab wins via historyClearedAt) and adopt the
+     other tab's settings; the current expression is untouched. */
+  window.addEventListener("storage", e => {
+    if (e.key !== CFG.storage || !e.newValue) return;
+    const ext = parseStored(e.newValue);
+    if (!ext) return;
+    const clearedAt = Math.max(state.historyClearedAt || 0, ext.historyClearedAt || 0);
+    let mergeDiffers = clearedAt > (ext.historyClearedAt || 0);
+    if (Array.isArray(ext.history)) {
+      const seen = new Set(), merged = [];
+      for (const h of ext.history.concat(state.history)) {
+        const key = h.t + "|" + h.e + "|" + h.r + "|" + h.v;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        /* A clear in EITHER tab wins: entries at/before the clear
+           are dropped even when a stale tab re-saves them (the old
+           ext.includes(h) clause resurrected locally cleared
+           history). Legacy t=0 entries survive only if no clear
+           has ever happened. */
+        if (clearedAt === 0 || h.t > clearedAt) merged.push(h);
+      }
+      merged.sort((a, b) => b.t - a.t);
+      state.history = merged.slice(0, 200);
+      const extKeys = new Set(ext.history.map(h => h.t + "|" + h.e + "|" + h.r + "|" + h.v));
+      if (state.history.length !== ext.history.length ||
+          state.history.some(h => !extKeys.has(h.t + "|" + h.e + "|" + h.r + "|" + h.v)))
+        mergeDiffers = true;
+    }
+    state.historyClearedAt = clearedAt;
+    for (const k of ["theme", "glass", "anim", "sound", "vibrate", "angle", "memory"])
+      if (k in ext) state[k] = ext[k];
+    applyTheme();
+    const sync = (id, value) => {
+      const el = $(id);
+      if (el && document.activeElement !== el) el.value = value;
+    };
+    const syncCheck = (id, value) => {
+      const el = $(id);
+      if (el && document.activeElement !== el) el.checked = value;
+    };
+    sync("#glass-range", state.glass);
+    syncCheck("#anim-toggle", state.anim);
+    syncCheck("#sound-toggle", state.sound);
+    syncCheck("#vibrate-toggle", state.vibrate);
+    if (document.querySelector("#sheet-history.on")) buildHistory();
+    /* Persist the union/clear so closing both tabs right after a
+       merge cannot lose it. The receiving tab merges to the same
+       state, so this cannot ping-pong. */
+    if (mergeDiffers) saveSoon();
+  });
 
   let expr = "", justEval = false, mode = CFG.pro ? "sci" : "basic";
   const exprEl = $("#expr"), resultEl = $("#result"), previewEl = $("#preview");
@@ -131,11 +207,30 @@
     if (justEval && /^(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau|e)\(?$/.test(token)) expr = "";
     // Operators (+ - * / ^ % !) after = chain from the result: 5+5= -3= is 7.
     justEval = false;
+    /* Postfix/close/dot hygiene (Lite sync): "%", "!" or ")" with
+       nothing to apply to, a second "." in one number, or "." after
+       ")" / "%" / "!" would build an invalid expression that only
+       fails at "=". Ignore the key instead. A digit right after
+       ")" or "!" multiplies implicitly: (2+3)4 is (2+3)*4. */
+    if ((token === "%" || token === "!") &&
+        (!expr || /[+\-*/^(]$/.test(expr))) { render(false); return; }
+    if (token === ")" &&
+        (!expr || /[+\-*/^(]$/.test(expr) ||
+         (expr.match(/\(/g) || []).length <= (expr.match(/\)/g) || []).length)) {
+      render(false); return;
+    }
+    if (token === ".") {
+      const num = expr.match(/[0-9.]+$/);
+      if ((num && num[0].includes(".")) || /[)%!]$/.test(expr) ||
+          /(?:pi|tau|e)$/.test(expr)) { render(false); return; }
+    }
+    if (/^[0-9]$/.test(token) && /[)!]$/.test(expr)) expr += "*";
     // Operator hygiene: a second operator replaces the first instead of
     // building an invalid "5**3" (screenshot case); "-" after * / ^ is a
     // negative operand and stays. Leading operators (except -) are ignored.
     if (/^[+\-*/^]$/.test(token)) {
       if (!expr && token !== "-") { render(false); return; }
+      if (expr.endsWith("(") && token !== "-") { render(false); return; }
       if (token === "-" && /[*\/^]-$/.test(expr)) { render(false); return; }
       if (!(token === "-" && /[*\/^]$/.test(expr))) {
         /* Strip ALL trailing operators: "5*-" then "x" must become "5*",
@@ -189,8 +284,14 @@
   function copyResult() {
     if (resultEl.classList.contains("error")) { toast("Nothing to copy yet"); return; }
     const ds = C.displayState(expr, { angle: state.angle });
-    const text = (justEval ? resultEl.textContent
-      : ds.preview ? ds.preview.slice(2) : expr || "0").replace(/,/g, "");
+    /* Copy the full-precision value, not the 3-decimal display:
+       1/3 copies 0.3333333333333333, matching chained calculation. */
+    let value = !expr ? 0 : justEval ? Number(expr) : ds.value;
+    if (!Number.isFinite(value) && ds.validExpr) {
+      try { value = C.evaluate(ds.validExpr, { angle: state.angle }); } catch (e) {}
+    }
+    if (!Number.isFinite(value)) { toast("Nothing to copy yet"); return; }
+    const text = C.plainNumber(value);
     const fallback = () => {
       try {
         const ta = document.createElement("textarea");
@@ -229,7 +330,7 @@
     ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { const n = expr ? "1/(" + expr + ")" : "1/";
       if (n.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
       expr = n; justEval = false; render(false); }],
-    ["MC", "fn", () => { state.memory = 0; save(); toast("Memory cleared"); }],
+    ["MC", "fn", () => { state.memory = 0; toast("Memory cleared"); save(); }],
     ["MR", "fn", () => { if (!Number.isFinite(state.memory)) { toast("Memory is empty"); return; }
       const v = C.plainNumber(state.memory);
       /* Never concatenate onto a number ("5" MR 3 is not 53): after a
@@ -251,11 +352,11 @@
       const v = validExpr ? C.evaluate(validExpr, { angle: state.angle }) : 0;
       const next = state.memory + sign * v;
       if (!Number.isFinite(next)) { toast("Memory is too large"); return; }
-      state.memory = next; save(); toast("Memory: " + C.formatNumber(state.memory));
+      state.memory = next; toast("Memory: " + C.formatNumber(state.memory)); save();
     } catch (e) { toast(e.message); }
   }
   function toggleAngle() {
-    state.angle = state.angle === "deg" ? "rad" : "deg"; save();
+    state.angle = state.angle === "deg" ? "rad" : "deg";
     const degBtn = document.querySelector('[data-angle-btn="1"]');
     if (degBtn) {
       degBtn.textContent = state.angle.toUpperCase();
@@ -265,7 +366,7 @@
     /* After =, the shown result was computed in the old angle unit:
        drop the stale "expression =" state and re-render honestly. */
     if (justEval) justEval = false;
-    render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
+    render(false); toast(state.angle === "deg" ? "Degrees" : "Radians"); save();
   }
 
   function buildPad() {
@@ -420,11 +521,13 @@
       grid.appendChild(b);
     }
     grid.querySelectorAll(".themecard").forEach(el => el.addEventListener("click", () => {
-      state.theme = el.dataset.theme; save(); applyTheme(); buzz(12);
-      toast(C.THEMES.find(t => t.id === state.theme).name);
+      state.theme = el.dataset.theme; applyTheme(); buzz(12);
+      toast(C.THEMES.find(t => t.id === state.theme).name); save();
     }));
   }
   function buildHistory() {
+    const clearBtn = $("#btn-clear-history");
+    if (clearBtn) clearBtn.textContent = "Clear history";
     const list = $("#histlist");
     if (!state.history.length) {
       list.innerHTML = '<p class="muted">No calculations yet. Your history stays on this device only.</p>';
@@ -434,8 +537,14 @@
       `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(C.formatExpression(h.e).replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
     list.querySelectorAll(".histitem").forEach(el => el.addEventListener("click", () => {
       const h = state.history[Number(el.dataset.i)];
+      if (!h) return;
       expr = typeof h.v === "string" ? h.v : "0"; justEval = false;
       closeSheets(); render(false);
+      /* Reused result behaves like after =: a digit starts fresh
+         (never concatenates, 25 then 3 is 3 not 253), an operator
+         chains from the reused value. Set after render, which
+         returns early while justEval is true. */
+      justEval = true;
     }));
   }
 
@@ -547,8 +656,22 @@
         if (mode === "graph") requestAnimationFrame(drawGraph);
       }));
     $("#btn-copy").addEventListener("click", copyResult);
-    $("#btn-clear-history").addEventListener("click", () => {
-      state.history = []; save(); buildHistory(); toast("History cleared");
+    /* Clearing up to 200 entries is irreversible: first tap arms,
+       second tap within 4 seconds clears. No silent one-tap loss. */
+    let clearArmedAt = 0;
+    $("#btn-clear-history").addEventListener("click", e => {
+      if (!state.history.length) { toast("History is already empty"); return; }
+      if (Date.now() - clearArmedAt > 4000 ||
+          e.currentTarget.textContent !== "Tap again to clear") {
+        clearArmedAt = Date.now();
+        e.currentTarget.textContent = "Tap again to clear";
+        toast("Tap again to clear all history");
+        return;
+      }
+      clearArmedAt = 0;
+      e.currentTarget.textContent = "Clear history";
+      state.history = []; state.historyClearedAt = Date.now();
+      buildHistory(); toast("History cleared"); save();
     });
     const glass = $("#glass-range");
     glass.value = state.glass;
@@ -586,11 +709,11 @@
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       // Enter/Space on a focused button activates that button natively;
       // running equals() too would double-act (equals, then the key input).
-      if (e.key === "Enter" && document.activeElement.tagName === "BUTTON") return;
-      if (/^[0-9.+\-*/()^%!]$/.test(e.key)) input(e.key);
-      else if (/^[a-zA-Z]$/.test(e.key)) input(e.key.toLowerCase());
-      else if (e.key === "Enter" || e.key === "=") equals();
-      else if (e.key === "Backspace") backspace();
+      if (e.key === "Enter" && /BUTTON|A/.test(document.activeElement.tagName)) return;
+      if (/^[0-9.+\-*/()^%!]$/.test(e.key)) { e.preventDefault(); input(e.key); }
+      else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); input(e.key.toLowerCase()); }
+      else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); equals(); }
+      else if (e.key === "Backspace") { e.preventDefault(); backspace(); }
     });
     let startX = null;
     document.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
