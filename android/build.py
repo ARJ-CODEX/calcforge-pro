@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.17"
+VERSION = "1.0.18"
 PKG = "com.arj.calcforgepro"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -25,7 +25,8 @@ env = dict(os.environ, JAVA_HOME=str(JDK),
 ASSETS = ["index.html", "style.css", "core.js", "app.js", "config.js", "guide.js",
           "locale-en.js", "manifest.webmanifest", "icon.svg", "icon-192.png",
           "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
-          "favicon.ico", "GUIDE.md", "LICENSE"]
+          "favicon.ico", "GUIDE.md", "LICENSE", "arj-home.webp",
+          "arj-donate.webp"]
 
 def run(cmd, **kw):
     subprocess.run([str(c) for c in cmd], check=True, env=env, **kw)
@@ -112,7 +113,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10017", VERSION), pkg_info
+    assert pkg_info == (PKG, "10018", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -125,44 +126,21 @@ def main():
     notes.write_text(
         f"# CalcForge Pro {VERSION} for Android and Linux\n\n"
         "A scientific calculator, converter and graph plotter by A.R.J.\n\n"
-        "- Scientific functions, DEG/RAD, memory, unit converter, programmer bases and graph.\n"
-        "- 29 themes including Gaming Neon, Cyber Red and Arctic Glass, "
-        "with adjustable panel transparency. Thirteen animated SVG themes "
-        "(Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons and more) use "
-        "transform/opacity motion only and pause when hidden.\n"
-        "- Smooth hamburger menu, history, settings and complete in-app guide.\n"
-        "- Safe expression parser with no eval; no network permission; fully offline.\n"
-        "- English interface and numerals on every device locale.\n"
-        "- Hardened Android shell: predictive back, WebView lifecycle teardown, "
-        "state-restore fallback and runtime-only asset whitelist.\n"
-        "- Back law: Back on the main screen asks Stay/Exit; unsaved edits ask "
-        "Discard/Keep editing instead of being lost silently.\n"
-        "- Key sound (louder click) and stronger vibration with Settings toggles (persisted).\n"
-        "- Display: expression BIG on the first line, realtime result "
-        "small below it; after = the result shows BIG on the first "
-        "line with the expression small below, in a taller display box.\n"
-        "- Pressing a second operator replaces the first (no invalid double "
-        "operators); minus after multiply/divide/power still goes negative.\n"
-        "- Smoothness fix: no backdrop blur, no infinite background animation, "
-        "no key shadows; transform/opacity motion only, timers paused in background, "
-        "WebView renderer bound to the app and reclaimed when hidden.\n"
-        "- MiniMax review fixes: Back Discard/Keep-editing reachable, VIBRATE "
-        "permission added, long expressions capped, panel transparency never "
-        "fades digits, minus after = chains, repeat = guard, memory guards, "
-        "closed panels inert, percent/tan/chain-precision fixes, edge swipe "
-        "clear of the Android Back gesture, renderer-death recovery.\n"
-        "- Qwen4-Max review fixes: operator hygiene, MR/M+ memory behavior, "
-        "Back dialog keyboard block, Enter-after-tap, converter/graph "
-        "honesty, preview for unclosed parentheses, angle-toggle and "
-        "copy fallback.\n"
-        "- 1.0.17: history merges safely across tabs/windows and a clear "
-        "cannot be resurrected by a stale tab; two-tap history clear; "
-        "honest storage-full handling; full-precision copy; history reuse "
-        "starts fresh while operators chain; clearer domain errors; "
-        "readable minimum key size with scrolling on short screens; "
-        "Linux navigation locked to the bundled page.\n"
-        "- Signed with the A.R.J Android release key. Android APK plus "
-        "Linux AppImage and .deb (unsigned). No Web or PWA release.\n")
+        "- A.R.J link icons in the app menu: GitHub, the A.R.J apps home and the "
+        "coffee donate icon, with \u00a9 A.R.J below them.\n"
+        "- Scientific functions, DEG/RAD, memory, unit converter, programmer bases and graph, "
+        "with 29 themes including thirteen animated SVG themes.\n"
+        "- Display: expression on the first line with the realtime result below it; "
+        "after =, the result is on the first line with the expression below it. "
+        "Results display at most 3 decimal places; full internal precision is kept.\n"
+        "- Key sound and vibration with Settings toggles, history, settings and a complete in-app guide.\n"
+        "- Safe expression parser with no eval; no network permission; fully offline calculator.\n"
+        "- No Pro checkout is configured in this release and no payment is taken "
+        "in the app. To support A.R.J, use the coffee icon in the app, which opens "
+        "the official donate page: https://arj-donate.pages.dev. The free version is complete.\n"
+        f"- Downloads: `CalcForge-Pro-{VERSION}-android.apk` (signed with the A.R.J Android release key), "
+        f"`CalcForge-Pro-{VERSION}-linux-x86_64.AppImage` and `CalcForge-Pro-{VERSION}-linux-amd64.deb` "
+        "(Linux builds unsigned). Verify downloads against `SHA256SUMS`.\n")
     # SHA256SUMS covers every current-version release asset present,
     # so an Android rebuild never drops the Linux checksums.
     asset_names = [dest.name,
