@@ -1,8 +1,8 @@
 # CalcForge Pro User Guide
 
-**Current version:** 1.0.18 (2026-12-26) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.18`)
+**Current version:** 1.0.19 (2026-12-27) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.19`)
 
-CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J. Publisher: A.R.J.
+CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes. Publisher: A.R.J.
 
 ## Getting started
 Tap numbers and operators. The big display shows the
@@ -88,7 +88,7 @@ Android (signed with the A.R.J Android release key) and Linux
 (AppImage and .deb, unsigned). No Web or PWA release.
 
 ## Support and Pro
-CalcForge Pro is part of the FORGE family by A.R.J. A paid Pro path is planned;
+CalcForge Pro is part of the FORGE family. A paid Pro path is planned;
 no Pro checkout is configured yet, the free calculator remains fully useful,
 and no feature here is locked behind a fake checkout. To support A.R.J, tap the coffee icon — it opens the official donate page.
 

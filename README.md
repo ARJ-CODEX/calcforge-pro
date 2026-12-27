@@ -1,6 +1,6 @@
 # CalcForge Pro
 
-CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes, by A.R.J.
+CalcForge Pro for Android and Linux: scientific calculator, unit converter, programmer mode and graph plotter with 29 themes.
 
 - 29 themes including thirteen animated SVG themes (Aurora Flow, Ember Vortex, Frost Orbit, Plasma Ribbons, Blossom Hearts, Lavender Stars, Ribbon Bows, Rose Sparkle, Christmas Tree, Christmas Snow, Santa, Dark Bat and Anime Sky); original vector artwork, transform/opacity motion only.
 - Smooth hamburger menu, history, settings and a complete in-app guide.
@@ -11,11 +11,11 @@ CalcForge Pro for Android and Linux: scientific calculator, unit converter, prog
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.18 (2026-12-26)
+**Current version:** 1.0.19 (2026-12-27)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.18`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-pro/releases) (tag `v1.0.19`)
 
-Version 1.0.18 is a native Android and Linux release by A.R.J. Download `CalcForge-Pro-1.0.18-android.apk` (signed with the A.R.J Android release key) or the Linux AppImage/.deb (unsigned) from the official GitHub Releases page above. There is no Web/PWA release.
+Version 1.0.19 is a native Android and Linux release. Download `CalcForge-Pro-1.0.19-android.apk` (signed with the A.R.J Android release key) or the Linux AppImage/.deb (unsigned) from the official GitHub Releases page above. There is no Web/PWA release.
 
 ### Verify before installing
 
