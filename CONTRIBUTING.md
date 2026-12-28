@@ -1,7 +1,7 @@
-# Contributing to ChatForge
+# Contributing to CalcForge Pro
 
 Owner: A.R.J  
-Official GitHub: https://github.com/ARJ-CODEX/chatforge
+Official GitHub: https://github.com/ARJ-CODEX/calcforge-pro
 
 ## Reporting a bug
 
